@@ -191,8 +191,9 @@
       msg += `\n*Total:* ${formatoCOP.format(total)}`;
 
       
-     const urlWA = 'https://api.' + 'whatsapp.com' + '/send?phone=' + TELEFONO_TIENDA + '&text=' + encodeURIComponent(texto);
-window.open(urlWA, '_blank');
+     const urlWA = 'https://api.' + 'whatsapp.com' + '/send?phone=' + TELEFONO_TIENDA + '&text=' + encodeURIComponent(msg);
+window.location.href = urlWA;
+
 
     }
   </script>
