@@ -86,8 +86,12 @@
 
 
     const SUPABASE_KEY = 'sb_publishable_uL6hQmWcZZOF2zOBfEq1Ew_Fh-KV3TM';
+
+    
     const TELEFONO_TIENDA = '573219366867';
 
+
+    
     let productosGlobales = [];
     let carrito = [];
 
@@ -185,7 +189,10 @@
       let total = 0;
       carrito.forEach(i => { total += i.precio * i.cantidad; msg += `• ${i.cantidad}x ${i.nombre} (${formatoCOP.format(i.precio * i.cantidad)})\n`; });
       msg += `\n*Total:* ${formatoCOP.format(total)}`;
-      window.open(`https://wa.me{TELEFONO_TIENDA}?text=${encodeURIComponent(msg)}`, '_blank');
+
+      
+      window.open(`https://whatsapp.com{TELEFONO_TIENDA}&text=${encodeURIComponent(texto)}`, '_blank');
+
     }
   </script>
 </body>
