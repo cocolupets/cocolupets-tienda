@@ -82,13 +82,26 @@
       <table><thead><tr><th>Foto</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Acción</th></tr></thead><tbody id="lista"></tbody></table>
     </div>
 
-    <div class="box">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <h3 style="margin:0;">🧾 Últimas Ventas</h3>
+       <div class="box">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h3 style="margin:0;">🧾 Historial de Ventas</h3>
         <button onclick="exportarVentasCSV()" style="width:auto; background:#059669; padding:7px 12px; margin:0; font-size:13px;">📥 Exportar Ventas (Excel)</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; background:#f9fafb; padding:10px; border-radius:8px; border:1px solid #e5e7eb; margin-bottom:10px;">
+        <select id="filtro-canal" onchange="filtrarVentas()" style="width:auto; margin:0; flex:1; min-width:140px;">
+          <option value="Todos">Todos los canales</option>
+          <option value="Instagram">Instagram</option>
+          <option value="Facebook">Facebook</option>
+          <option value="WhatsApp">WhatsApp</option>
+          <option value="Punto físico">Punto físico</option>
+        </select>
+        <input type="date" id="filtro-fecha" onchange="filtrarVentas()" style="width:auto; margin:0; flex:1; min-width:140px;" />
+        <button onclick="limpiarFiltrosVentas()" style="width:auto; background:#6b7280; margin:0; padding:9px 12px; font-size:13px;">Limpiar</button>
+        <span id="total-filtrado" style="font-weight:bold; color:#059669; font-size:14px; margin-left:auto;">Total: $0</span>
       </div>
       <table><thead><tr><th>Fecha</th><th>Cliente</th><th>Canal</th><th>Total</th></tr></thead><tbody id="ventas"></tbody></table>
     </div>
+
 
   </div>
 
@@ -129,16 +142,51 @@
       document.getElementById('m-tot').textContent = cache.length;
       document.getElementById('m-low').textContent = low;
 
-      const r2 = await fetch(URL_SB + '/rest/v1/ventas?order=created_at.desc&limit=10', { headers: hdr() });
-      const vs = await r2.json();
-      const tv = document.getElementById('ventas'); tv.innerHTML = '';
-      const hoy = new Date().toISOString().split('T')[0]; let sumHoy = 0;
-      (vs || []).forEach(v => {
+            const r2 = await fetch(URL_SB + '/rest/v1/ventas?order=created_at.desc', { headers: hdr() });
+      ventasCache = await r2.json() || [];
+      const hoy = new Date().toISOString().split('T')[0];
+      let sumHoy = 0;
+      ventasCache.forEach(v => {
         if (v.created_at && v.created_at.startsWith(hoy)) sumHoy += Number(v.total);
-        tv.innerHTML += `<tr><td>${new Date(v.created_at).toLocaleString('es-CO')}</td><td>${v.cliente}</td><td><b>${v.canal}</b></td><td style="color:#059669;font-weight:bold;">${cop.format(v.total)}</td></tr>`;
       });
       document.getElementById('m-hoy').textContent = cop.format(sumHoy);
+      filtrarVentas();
     }
+
+    let ventasCache = [];
+
+    function filtrarVentas() {
+      const canalSel = document.getElementById('filtro-canal')?.value || 'Todos';
+      const fechaSel = document.getElementById('filtro-fecha')?.value || '';
+      const tv = document.getElementById('ventas');
+      tv.innerHTML = '';
+      let suma = 0;
+
+      const filtradas = ventasCache.filter(v => {
+        const okCanal = canalSel === 'Todos' || v.canal === canalSel;
+        const fechaLocalISO = v.created_at ? new Date(v.created_at).toLocaleDateString('en-CA') : '';
+        const okFecha = !fechaSel || fechaLocalISO === fechaSel;
+        return okCanal && okFecha;
+      });
+
+      if (filtradas.length === 0) {
+        tv.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#6b7280;">No hay ventas para ese filtro.</td></tr>';
+      } else {
+        filtradas.forEach(v => {
+          suma += Number(v.total);
+          tv.innerHTML += `<tr><td>${new Date(v.created_at).toLocaleString('es-CO')}</td><td>${v.cliente}</td><td><b>${v.canal}</b></td><td style="color:#059669;font-weight:bold;">${cop.format(v.total)}</td></tr>`;
+        });
+      }
+      const lbl = document.getElementById('total-filtrado');
+      if (lbl) lbl.textContent = 'Total filtrado: ' + cop.format(suma);
+    }
+
+    function limpiarFiltrosVentas() {
+      document.getElementById('filtro-canal').value = 'Todos';
+      document.getElementById('filtro-fecha').value = '';
+      filtrarVentas();
+    }
+
 
     async function registrarVenta() {
       const id = document.getElementById('v-prod').value, cant = Number(document.getElementById('v-cant').value);
