@@ -169,7 +169,10 @@
     }
 
     function compartirProducto(nombre, precio) {
-      const linkTienda = 'https://github.io';
+
+      
+      const linkTienda = 'https://' + 'cocolupets' + '.github.io/';
+
       const mensaje = `🐾 Mira este producto en *Cocolupets*:\n*${nombre}* por solo *${formatoCOP.format(precio)}*\n\n🛒 Cómpralo aquí: ${linkTienda}`;
       const url = 'https://api.' + 'whatsapp.com' + '/send?text=' + encodeURIComponent(mensaje);
       window.location.href = url;
