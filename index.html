@@ -37,7 +37,12 @@
          .buscador-box { max-width: 500px; margin: 16px auto 4px; padding: 0 16px; }
     .buscador-input { width: 100%; padding: 12px 16px; border: 2px solid #a7f3d0; border-radius: 25px; font-size: 15px; outline: none; box-sizing: border-box; }
     .buscador-input:focus { border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.15); }
+        .alerta-stock { display: inline-block; background: #fef3c7; color: #b45309; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 12px; margin-bottom: 6px; }
+    .acciones-card { display: flex; gap: 6px; align-items: center; }
+    .btn-share { background: #e0f2fe; color: #0369a1; border: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; }
 
+
+    
   
   </style>
 </head>
@@ -125,21 +130,25 @@
       }
     }
 
-    function renderizarProductos(lista) {
+        function renderizarProductos(lista) {
       const contenedor = document.getElementById('contenedor-productos');
       contenedor.innerHTML = '';
       if (lista.length === 0) {
-        contenedor.innerHTML = '<p>No hay productos disponibles.</p>';
+        contenedor.innerHTML = '<p>No hay productos que coincidan con tu búsqueda.</p>';
         return;
       }
       lista.forEach(prod => {
         const imagen = prod.imagen_url || 'https://placehold.co';
+        const alertaStock = prod.stock <= 3 
+          ? `<div class="alerta-stock">🔥 ¡Últimas ${prod.stock} unidades!</div>` 
+          : '';
         contenedor.innerHTML += `
           <div class="card">
             <div>
               <img src="${imagen}" alt="${prod.nombre}" />
               <div class="card-body">
                 <span class="badge">${prod.categoria}</span>
+                ${alertaStock}
                 <h3>${prod.nombre}</h3>
                 <p>${prod.descripcion || ''}</p>
               </div>
@@ -149,11 +158,21 @@
                 <span class="precio">${formatoCOP.format(prod.precio)}</span>
                 <span class="stock">Disponibles: ${prod.stock}</span>
               </div>
-              <button class="btn-add" onclick="agregarAlCarrito('${prod.id}')">+ Agregar</button>
+              <div class="acciones-card">
+                <button class="btn-share" title="Compartir por WhatsApp" onclick="compartirProducto('${prod.nombre.replace(/'/g, "\\'")}', ${prod.precio})">📤</button>
+                <button class="btn-add" onclick="agregarAlCarrito('${prod.id}')">+ Agregar</button>
+              </div>
             </div>
           </div>
         `;
       });
+    }
+
+    function compartirProducto(nombre, precio) {
+      const linkTienda = 'https://github.io';
+      const mensaje = `🐾 Mira este producto en *Cocolupets*:\n*${nombre}* por solo *${formatoCOP.format(precio)}*\n\n🛒 Cómpralo aquí: ${linkTienda}`;
+      const url = 'https://api.' + 'whatsapp.com' + '/send?text=' + encodeURIComponent(mensaje);
+      window.location.href = url;
     }
 
 
