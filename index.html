@@ -34,6 +34,11 @@
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; justify-content: flex-end; z-index: 50; }
     .modal-box { background: white; width: 100%; max-width: 380px; height: 100%; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; }
     .btn-wa { width: 100%; background: #16a34a; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; }
+         .buscador-box { max-width: 500px; margin: 16px auto 4px; padding: 0 16px; }
+    .buscador-input { width: 100%; padding: 12px 16px; border: 2px solid #a7f3d0; border-radius: 25px; font-size: 15px; outline: none; box-sizing: border-box; }
+    .buscador-input:focus { border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.15); }
+
+  
   </style>
 </head>
 <body>
@@ -52,6 +57,11 @@
     <button onclick="filtrarCategoria('Accesorios y juguetes')" class="btn-filtro">Accesorios y juguetes</button>
     <button onclick="filtrarCategoria('Higiene y cuidado')" class="btn-filtro">Higiene y cuidado</button>
   </section>
+
+    <div class="buscador-box">
+    <input type="text" id="buscador" class="buscador-input" placeholder="🔍 Buscar producto por nombre (ej. arena, collar, concentrado)..." oninput="aplicarFiltros()" />
+  </div>
+
 
   <main>
     <div id="estado-carga" style="text-align:center; padding:40px; color:#4b5563; font-weight:bold;">
@@ -146,10 +156,27 @@
       });
     }
 
-    function filtrarCategoria(cat) {
-      document.querySelectorAll('.btn-filtro').forEach(b => b.classList.toggle('activo', b.textContent === cat));
-      renderizarProductos(cat === 'Todos' ? productosGlobales : productosGlobales.filter(p => p.categoria === cat));
+
+
+       let categoriaActual = 'Todos';
+
+    function filtrar(cat, btn) {
+      categoriaActual = cat;
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('activo'));
+      btn.classList.add('activo');
+      aplicarFiltros();
     }
+
+    function aplicarFiltros() {
+      const texto = (document.getElementById('buscador')?.value || '').toLowerCase().trim();
+      const filtrados = todosLosProductos.filter(p => {
+        const coincideCat = categoriaActual === 'Todos' || p.categoria === categoriaActual;
+        const coincideTexto = p.nombre.toLowerCase().includes(texto) || (p.categoria || '').toLowerCase().includes(texto);
+        return coincideCat && coincideTexto;
+      });
+      renderizar(filtrados);
+    }
+
 
     function agregarAlCarrito(id) {
       const prod = productosGlobales.find(p => p.id === id);
