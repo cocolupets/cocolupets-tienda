@@ -158,25 +158,28 @@
 
 
 
-       let categoriaActual = 'Todos';
+          let categoriaActual = 'Todos';
 
-    function filtrar(cat, btn) {
+    function filtrarCategoria(cat, btn) {
       categoriaActual = cat;
-      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('activo'));
-      btn.classList.add('activo');
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
       aplicarFiltros();
     }
 
     function aplicarFiltros() {
       const texto = (document.getElementById('buscador')?.value || '').toLowerCase().trim();
-      const filtrados = todosLosProductos.filter(p => {
+      const filtrados = productosGlobales.filter(p => {
         const coincideCat = categoriaActual === 'Todos' || p.categoria === categoriaActual;
-        const coincideTexto = p.nombre.toLowerCase().includes(texto) || (p.categoria || '').toLowerCase().includes(texto);
+        const coincideTexto = p.nombre.toLowerCase().includes(texto) || (p.descripcion || '').toLowerCase().includes(texto);
         return coincideCat && coincideTexto;
       });
-      renderizar(filtrados);
+      renderizarProductos(filtrados);
     }
 
+
+
+    
 
     function agregarAlCarrito(id) {
       const prod = productosGlobales.find(p => p.id === id);
