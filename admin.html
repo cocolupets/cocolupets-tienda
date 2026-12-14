@@ -74,15 +74,22 @@
       </div>
     </div>
 
-    <div class="box">
-      <h3 style="margin-top:0;">📋 Inventario Actual</h3>
+        <div class="box">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h3 style="margin:0;">📋 Inventario Actual</h3>
+        <button onclick="exportarInventarioCSV()" style="width:auto; background:#0284c7; padding:7px 12px; margin:0; font-size:13px;">📥 Exportar Inventario (Excel)</button>
+      </div>
       <table><thead><tr><th>Foto</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Acción</th></tr></thead><tbody id="lista"></tbody></table>
     </div>
 
     <div class="box">
-      <h3 style="margin-top:0;">🧾 Últimas Ventas</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h3 style="margin:0;">🧾 Últimas Ventas</h3>
+        <button onclick="exportarVentasCSV()" style="width:auto; background:#059669; padding:7px 12px; margin:0; font-size:13px;">📥 Exportar Ventas (Excel)</button>
+      </div>
       <table><thead><tr><th>Fecha</th><th>Cliente</th><th>Canal</th><th>Total</th></tr></thead><tbody id="ventas"></tbody></table>
     </div>
+
   </div>
 
     <script>
@@ -191,7 +198,40 @@
 
     async function sumar(id, s) { await fetch(URL_SB + '/rest/v1/productos?id=eq.' + id, { method: 'PATCH', headers: hdr('return=minimal'), body: JSON.stringify({ stock: s + 1 }) }); cargar(); }
     async function borrar(id) { if (confirm('¿Eliminar?')) { await fetch(URL_SB + '/rest/v1/productos?id=eq.' + id, { method: 'DELETE', headers: hdr('return=minimal') }); cargar(); } }
-  </script>
+       function descargarCSV(nombreArchivo, filas) {
+      const contenido = '\uFEFF' + filas.map(f => f.join(';')).join('\n');
+      const blob = new Blob([contenido], { type: 'text/csv;charset=utf-8;' });
+      const enlace = document.createElement('a');
+      enlace.href = URL.createObjectURL(blob);
+      enlace.download = nombreArchivo;
+      enlace.click();
+    }
+
+    function exportarInventarioCSV() {
+      if (!cache || cache.length === 0) return alert('No hay productos para exportar.');
+      const filas = [['Producto', 'Categoria', 'Precio_COP', 'Stock_Actual', 'Estado']];
+      cache.forEach(p => {
+        filas.push([`"${p.nombre}"`, `"${p.categoria}"`, p.precio, p.stock, p.stock < 3 ? 'Stock Bajo' : 'Disponible']);
+      });
+      const fecha = new Date().toISOString().split('T')[0];
+      descargarCSV(`Inventario_Cocolupets_${fecha}.csv`, filas);
+    }
+
+    async function exportarVentasCSV() {
+      const r = await fetch(URL_SB + '/rest/v1/ventas?order=created_at.desc', { headers: hdr() });
+      const todasVentas = await r.json();
+      if (!todasVentas || todasVentas.length === 0) return alert('Aún no hay ventas registradas.');
+      const filas = [['Fecha_Hora', 'Cliente', 'Canal_Venta', 'Total_COP']];
+      todasVentas.forEach(v => {
+        const fechaLocal = new Date(v.created_at).toLocaleString('es-CO').replace(',', '');
+        filas.push([`"${fechaLocal}"`, `"${v.cliente}"`, `"${v.canal}"`, v.total]);
+      });
+      const fecha = new Date().toISOString().split('T')[0];
+      descargarCSV(`Ventas_Cocolupets_${fecha}.csv`, filas);
+    }
+
+    
+    </script>
 </body>
 </html>
 
