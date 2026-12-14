@@ -1,92 +1,5 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <title>Cocolupets Admin | Inventario y Ventas</title>
-  <style>
-    body { font-family: Arial, sans-serif; background: #f3f4f6; padding: 20px; color: #1f2937; margin: 0; }
-    .hidden { display: none !important; }
-    .box { background: white; max-width: 900px; margin: 16px auto; padding: 20px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; max-width: 900px; margin: 16px auto; }
-    .stat { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
-    input, select, button { width: 100%; padding: 9px; margin: 5px 0 10px; border-radius: 6px; border: 1px solid #d1d5db; box-sizing: border-box; }
-    button { background: #059669; color: white; font-weight: bold; border: none; cursor: pointer; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
-    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px; text-align: left; vertical-align: middle; }
-    .low { background: #fee2e2; color: #991b1b; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; }
-    .ok { background: #d1fae5; color: #065f46; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; }
-    .thumb { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb; }
-  </style>
-</head>
-<body>
-  <div id="login-box" class="box" style="max-width:380px; margin-top:50px;">
-    <h2 style="color:#059669; margin-top:0;">🐾 Cocolupets Admin</h2>
-    <input type="email" id="email" value="admin@cocolu.com" />
-    <input type="password" id="pass" placeholder="Contraseña" />
-    <button onclick="login()">Iniciar Sesión</button>
-    <p id="err" style="color:#dc2626; font-size:13px;"></p>
-  </div>
-
-  <div id="panel-box" class="hidden">
-    <div class="box" style="display:flex; justify-content:space-between; align-items:center;">
-      <div><h2 style="margin:0; color:#059669;">🐾 Cocolupets | Inventario y Ventas</h2><small id="user-label"></small></div>
-      <div style="display:flex; gap:8px;">
-        <a href="index.html" target="_blank" style="background:#059669; color:white; padding:9px 12px; border-radius:6px; text-decoration:none; font-size:13px; font-weight:bold;">Ver Tienda ↗</a>
-        <button onclick="location.reload()" style="width:auto; background:#dc2626; margin:0; padding:9px 12px;">Salir</button>
-      </div>
-    </div>
-
-    <div class="grid">
-      <div class="stat"><small>VENTAS HOY</small><h2 id="m-hoy" style="margin:5px 0 0; color:#059669;">$0</h2></div>
-      <div class="stat"><small>PRODUCTOS</small><h2 id="m-tot" style="margin:5px 0 0;">0</h2></div>
-      <div class="stat"><small>STOCK BAJO (&lt;3)</small><h2 id="m-low" style="margin:5px 0 0; color:#dc2626;">0</h2></div>
-    </div>
-
-    <div class="grid">
-      <div class="box" style="margin:0;">
-        <h3 style="margin-top:0; color:#059669;">💰 Registrar Venta</h3>
-        <select id="v-prod"><option value="">Selecciona producto...</option></select>
-        <input type="number" id="v-cant" min="1" value="1" placeholder="Cantidad" />
-        <select id="v-canal">
-          <option value="Instagram">Instagram</option>
-          <option value="Facebook">Facebook</option>
-          <option value="WhatsApp">WhatsApp</option>
-          <option value="Punto físico">Punto físico</option>
-        </select>
-        <input type="text" id="v-cli" placeholder="Cliente (opcional)" />
-        <button onclick="registrarVenta()">Registrar Venta y Descontar</button>
-      </div>
-
-      <div class="box" style="margin:0;">
-        <h3 style="margin-top:0;">📦 Nuevo Producto con Foto</h3>
-        <input type="text" id="nom" placeholder="Nombre del producto" />
-        <select id="cat">
-          <option value="Alimento y concentrado">Alimento y concentrado</option>
-          <option value="Accesorios y juguetes">Accesorios y juguetes</option>
-          <option value="Higiene y cuidado">Higiene y cuidado</option>
-          <option value="Snacks y premios">Snacks y premios</option>
-        </select>
-        <input type="number" id="pre" placeholder="Precio COP" />
-        <input type="number" id="stk" placeholder="Stock inicial" />
-        <input type="file" id="foto" accept="image/*" />
-        <button id="btn-guardar" onclick="guardarProducto()" style="background:#1f2937;">Guardar en la Nube</button>
-      </div>
-    </div>
-
-    <div class="box">
-      <h3 style="margin-top:0;">📋 Inventario Actual</h3>
-      <table><thead><tr><th>Foto</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Acción</th></tr></thead><tbody id="lista"></tbody></table>
-    </div>
-
-    <div class="box">
-      <h3 style="margin-top:0;">🧾 Últimas Ventas</h3>
-      <table><thead><tr><th>Fecha</th><th>Cliente</th><th>Canal</th><th>Total</th></tr></thead><tbody id="ventas"></tbody></table>
-    </div>
-  </div>
   <script>
     const URL_SB = 'https://' + 'txevmftrloqzwgkzazpi' + '.supabase.co';
-    const REAL_SB = URL_SB;
-
     const KEY_SB = 'sb_publishable_uL6hQmWcZZOF2zOBfEq1Ew_Fh-KV3TM';
     let token = '', cache = [];
     const cop = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
@@ -117,7 +30,7 @@
         if (p.stock < 3) low++;
         if (p.stock > 0) sel.innerHTML += `<option value="${p.id}">${p.nombre} (${cop.format(p.precio)} - Disp: ${p.stock})</option>`;
         const img = p.imagen_url || 'https://placehold.co';
-        tb.innerHTML += `<tr><td><img src="${img}" class="thumb" /></td><td><b>${p.nombre}</b></td><td>${p.categoria}</td><td>${cop.format(p.precio)}</td><td><span class="${p.stock < 3 ? 'low' : 'ok'}">${p.stock} uds</span></td><td><button onclick="sumar('${p.id}',${p.stock})" style="width:auto;padding:4px 8px;margin:0;background:#2563eb;">+1</button> <button onclick="borrar('${p.id}')" style="width:auto;padding:4px 8px;margin:0;background:#dc2626;">X</button></td></tr>`;
+        tb.innerHTML += `<tr><td><img src="${img}" class="thumb" /></td><td><b>${p.nombre}</b></td><td>${p.categoria}</td><td>${cop.format(p.precio)}</td><td><span class="${p.stock < 3 ? 'low' : 'ok'}">${p.stock} uds</span></td><td style="white-space:nowrap;"><button onclick="editarPrecio('${p.id}','${p.nombre.replace(/'/g, "\\'")}',${p.precio})" style="width:auto;padding:4px 8px;margin:0 3px 0 0;background:#f59e0b;" title="Editar precio">✏️</button><button onclick="sumar('${p.id}',${p.stock})" style="width:auto;padding:4px 8px;margin:0 3px 0 0;background:#2563eb;" title="Sumar 1 unidad">+1</button><button onclick="borrar('${p.id}')" style="width:auto;padding:4px 8px;margin:0;background:#dc2626;" title="Eliminar">X</button></td></tr>`;
       });
       document.getElementById('m-tot').textContent = cache.length;
       document.getElementById('m-low').textContent = low;
@@ -163,12 +76,7 @@
           body: archivo
         });
         if (!up.ok) { btn.textContent = 'Guardar en la Nube'; return alert('Error al subir foto: ' + await up.text()); }
-        
-       imagen_url = `https://supabase.co{nombreArchivo}`;
-
-
-  
-
+        imagen_url = `${URL_SB}/storage/v1/object/public/productos/${nombreArchivo}`;
       }
 
       await fetch(URL_SB + '/rest/v1/productos', {
@@ -179,6 +87,18 @@
       alert('✅ Producto y fotografía guardados en la nube.');
       document.getElementById('nom').value = ''; document.getElementById('pre').value = '';
       document.getElementById('stk').value = ''; document.getElementById('foto').value = '';
+      cargar();
+    }
+
+    async function editarPrecio(id, nombre, precioActual) {
+      const nuevo = prompt(`Nuevo precio en COP para "${nombre}":`, precioActual);
+      if (!nuevo || isNaN(nuevo) || Number(nuevo) <= 0) return;
+      await fetch(URL_SB + '/rest/v1/productos?id=eq.' + id, {
+        method: 'PATCH',
+        headers: hdr('return=minimal'),
+        body: JSON.stringify({ precio: Number(nuevo) })
+      });
+      alert('✅ Precio actualizado.');
       cargar();
     }
 
