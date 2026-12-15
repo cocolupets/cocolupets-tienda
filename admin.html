@@ -90,6 +90,15 @@
       <div id="resumen-canales" style="display:flex; flex-direction:column; gap:12px;"></div>
     </div>
 
+      <div class="box">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h3 style="margin:0; color:#d97706;">🏆 Top 5 Productos Más Vendidos</h3>
+        <small style="color:#6b7280;">Ranking histórico por unidades</small>
+      </div>
+      <table><thead><tr><th>Posición</th><th>Producto</th><th>Unidades Vendidas</th><th>Ingresos Generados</th></tr></thead><tbody id="top-productos"></tbody></table>
+    </div>
+
+    
     <div class="box">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <h3 style="margin:0;">🧾 Historial de Ventas</h3>
@@ -154,6 +163,31 @@
       document.getElementById('m-hoy').textContent = cop.format(sumHoy);
       filtrarVentas();
       dibujarGraficaCanales();
+
+
+            const r3 = await fetch(URL_SB + '/rest/v1/detalle_ventas?select=producto_id,cantidad,subtotal', { headers: hdr() });
+      const detalles = await r3.json() || [];
+      const acumulado = {};
+      detalles.forEach(d => {
+        if (!acumulado[d.producto_id]) acumulado[d.producto_id] = { cant: 0, total: 0 };
+        acumulado[d.producto_id].cant += Number(d.cantidad);
+        acumulado[d.producto_id].total += Number(d.subtotal);
+      });
+      const ranking = Object.entries(acumulado)
+        .map(([id, datos]) => {
+          const prod = cache.find(p => p.id === id);
+          return { nombre: prod ? prod.nombre : 'Producto archivado', cant: datos.cant, total: datos.total };
+        })
+        .sort((a, b) => b.cant - a.cant)
+        .slice(0, 5);
+
+      const topTb = document.getElementById('top-productos');
+      if (topTb) {
+        topTb.innerHTML = ranking.length === 0
+          ? '<tr><td colspan="4" style="text-align:center;color:#6b7280;">Aún no hay ventas registradas para calcular el ranking.</td></tr>'
+          : ranking.map((item, idx) => `<tr><td><b>#${idx + 1}</b></td><td>${item.nombre}</td><td><span class="ok">${item.cant} uds</span></td><td style="color:#059669;font-weight:bold;">${cop.format(item.total)}</td></tr>`).join('');
+      }
+
     }
 
     function dibujarGraficaCanales() {
