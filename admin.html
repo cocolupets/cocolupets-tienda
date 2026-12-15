@@ -90,7 +90,7 @@
       <div id="resumen-canales" style="display:flex; flex-direction:column; gap:12px;"></div>
     </div>
 
-      <div class="box">
+    <div class="box">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <h3 style="margin:0; color:#d97706;">🏆 Top 5 Productos Más Vendidos</h3>
         <small style="color:#6b7280;">Ranking histórico por unidades</small>
@@ -98,7 +98,6 @@
       <table><thead><tr><th>Posición</th><th>Producto</th><th>Unidades Vendidas</th><th>Ingresos Generados</th></tr></thead><tbody id="top-productos"></tbody></table>
     </div>
 
-    
     <div class="box">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <h3 style="margin:0;">🧾 Historial de Ventas</h3>
@@ -164,8 +163,7 @@
       filtrarVentas();
       dibujarGraficaCanales();
 
-
-            const r3 = await fetch(URL_SB + '/rest/v1/detalle_ventas?select=producto_id,cantidad,subtotal', { headers: hdr() });
+      const r3 = await fetch(URL_SB + '/rest/v1/detalle_ventas?select=producto_id,cantidad,subtotal', { headers: hdr() });
       const detalles = await r3.json() || [];
       const acumulado = {};
       detalles.forEach(d => {
@@ -187,7 +185,6 @@
           ? '<tr><td colspan="4" style="text-align:center;color:#6b7280;">Aún no hay ventas registradas para calcular el ranking.</td></tr>'
           : ranking.map((item, idx) => `<tr><td><b>#${idx + 1}</b></td><td>${item.nombre}</td><td><span class="ok">${item.cant} uds</span></td><td style="color:#059669;font-weight:bold;">${cop.format(item.total)}</td></tr>`).join('');
       }
-
     }
 
     function dibujarGraficaCanales() {
@@ -201,7 +198,6 @@
         return `<div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px;"><span><b>${c}</b></span><span>${cop.format(totales[i])} <small style="color:#6b7280;">(${pct}%)</small></span></div><div style="width:100%;background:#e5e7eb;height:12px;border-radius:999px;overflow:hidden;"><div style="width:${pct}%;background:${colores[i]};height:100%;border-radius:999px;"></div></div></div>`;
       }).join('');
     }
-
     function filtrarVentas() {
       const canalSel = document.getElementById('filtro-canal')?.value || 'Todos';
       const fechaSel = document.getElementById('filtro-fecha')?.value || '';
