@@ -75,10 +75,14 @@
     </div>
 
     <div class="box">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <h3 style="margin:0;">📋 Inventario Actual</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0;">📋 Inventario Actual</h3>
+          <small id="valor-bodega" style="color:#059669; font-weight:bold;">Capital en bodega: $0</small>
+        </div>
         <button onclick="exportarInventarioCSV()" style="width:auto; background:#0284c7; padding:7px 12px; margin:0; font-size:13px;">📥 Exportar Inventario (Excel)</button>
       </div>
+      <input type="text" id="buscar-inv" oninput="renderizarInventarioAdmin()" placeholder="🔍 Filtrar inventario por nombre o categoría..." style="margin-bottom:8px;" />
       <table><thead><tr><th>Foto</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Acción</th></tr></thead><tbody id="lista"></tbody></table>
     </div>
 
@@ -143,17 +147,18 @@
     async function cargar() {
       const r1 = await fetch(URL_SB + '/rest/v1/productos?order=nombre.asc', { headers: hdr() });
       cache = await r1.json();
-      const tb = document.getElementById('lista'), sel = document.getElementById('v-prod');
-      tb.innerHTML = ''; sel.innerHTML = '<option value="">Selecciona producto...</option>';
-      let low = 0;
+      const sel = document.getElementById('v-prod');
+      sel.innerHTML = '<option value="">Selecciona producto...</option>';
+      let low = 0, capitalBodega = 0;
       cache.forEach(p => {
         if (p.stock < 3) low++;
+        capitalBodega += Number(p.precio) * Number(p.stock);
         if (p.stock > 0) sel.innerHTML += `<option value="${p.id}">${p.nombre} (${cop.format(p.precio)} - Disp: ${p.stock})</option>`;
-        const img = p.imagen_url || 'https://placehold.co';
-        tb.innerHTML += `<tr><td><img src="${img}" class="thumb" /></td><td><b>${p.nombre}</b></td><td>${p.categoria}</td><td>${cop.format(p.precio)}</td><td><span class="${p.stock < 3 ? 'low' : 'ok'}">${p.stock} uds</span></td><td style="white-space:nowrap;"><button onclick="editarPrecio('${p.id}','${p.nombre.replace(/'/g, "\\'")}',${p.precio})" style="width:auto;padding:4px 8px;margin:0 3px 0 0;background:#f59e0b;" title="Editar precio">✏️</button><button onclick="sumar('${p.id}',${p.stock})" style="width:auto;padding:4px 8px;margin:0 3px 0 0;background:#2563eb;" title="Sumar 1">+1</button><button onclick="borrar('${p.id}')" style="width:auto;padding:4px 8px;margin:0;background:#dc2626;" title="Eliminar">X</button></td></tr>`;
       });
       document.getElementById('m-tot').textContent = cache.length;
       document.getElementById('m-low').textContent = low;
+      document.getElementById('valor-bodega').textContent = 'Capital en bodega: ' + cop.format(capitalBodega);
+      renderizarInventarioAdmin();
 
       const r2 = await fetch(URL_SB + '/rest/v1/ventas?order=created_at.desc', { headers: hdr() });
       ventasCache = await r2.json() || [];
@@ -185,6 +190,21 @@
           ? '<tr><td colspan="4" style="text-align:center;color:#6b7280;">Aún no hay ventas registradas para calcular el ranking.</td></tr>'
           : ranking.map((item, idx) => `<tr><td><b>#${idx + 1}</b></td><td>${item.nombre}</td><td><span class="ok">${item.cant} uds</span></td><td style="color:#059669;font-weight:bold;">${cop.format(item.total)}</td></tr>`).join('');
       }
+    }
+
+    function renderizarInventarioAdmin() {
+      const filtro = (document.getElementById('buscar-inv')?.value || '').toLowerCase().trim();
+      const tb = document.getElementById('lista');
+      tb.innerHTML = '';
+      const filtrados = cache.filter(p => p.nombre.toLowerCase().includes(filtro) || p.categoria.toLowerCase().includes(filtro));
+      if (filtrados.length === 0) {
+        tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#6b7280;">No se encontraron productos con ese filtro.</td></tr>';
+        return;
+      }
+      filtrados.forEach(p => {
+        const img = p.imagen_url || 'https://placehold.co';
+        tb.innerHTML += `<tr><td><img src="${img}" class="thumb" /></td><td><b>${p.nombre}</b></td><td>${p.categoria}</td><td>${cop.format(p.precio)}</td><td><span class="${p.stock < 3 ? 'low' : 'ok'}">${p.stock} uds</span></td><td style="white-space:nowrap;"><button onclick="editarPrecio('${p.id}','${p.nombre.replace(/'/g, "\\'")}',${p.precio})" style="width:auto;padding:4px 8px;margin:0 3px 0 0;background:#f59e0b;" title="Editar precio">✏️</button><button onclick="sumar('${p.id}',${p.stock})" style="width:auto;padding:4px 8px;margin:0 3px 0 0;background:#2563eb;" title="Sumar 1">+1</button><button onclick="borrar('${p.id}')" style="width:auto;padding:4px 8px;margin:0;background:#dc2626;" title="Eliminar">X</button></td></tr>`;
+      });
     }
 
     function dibujarGraficaCanales() {
