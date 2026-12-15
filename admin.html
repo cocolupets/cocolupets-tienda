@@ -18,6 +18,9 @@
     .ok { background: #d1fae5; color: #065f46; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; }
     .thumb { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb; }
   </style>
+  <script src="https://jsdelivr.net"></script>
+
+
 </head>
 <body>
   <div id="login-box" class="box" style="max-width:380px; margin-top:50px;">
@@ -82,6 +85,22 @@
       <table><thead><tr><th>Foto</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Acción</th></tr></thead><tbody id="lista"></tbody></table>
     </div>
 
+        <div class="box">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <h3 style="margin:0; color:#059669;">📊 Rendimiento de Ventas por Canal</h3>
+        <small style="color:#6b7280;">Ingresos acumulados en COP</small>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:16px; align-items:center;">
+        <div style="max-height:240px; display:flex; justify-content:center;">
+          <canvas id="grafica-canales"></canvas>
+        </div>
+        <div id="resumen-canales" style="font-size:14px; line-height:1.8;"></div>
+      </div>
+    </div>
+
+
+
+    
        <div class="box">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <h3 style="margin:0;">🧾 Historial de Ventas</h3>
@@ -182,6 +201,49 @@
     }
 
     function limpiarFiltrosVentas() {
+          let instanciaGrafica = null;
+
+    function dibujarGraficaCanales() {
+      const canales = ['Instagram', 'Facebook', 'WhatsApp', 'Punto físico'];
+      const colores = ['#e1306c', '#1877f2', '#25d366', '#f59e0b'];
+      const totales = canales.map(c =>
+        ventasCache.filter(v => v.canal === c).reduce((acc, v) => acc + Number(v.total), 0)
+      );
+
+      const resumenDiv = document.getElementById('resumen-canales');
+      if (resumenDiv) {
+        const granTotal = totales.reduce((a, b) => a + b, 0);
+        resumenDiv.innerHTML = canales.map((c, i) => {
+          const pct = granTotal > 0 ? Math.round((totales[i] / granTotal) * 100) : 0;
+          return `<div style="display:flex; justify-content:space-between; border-bottom:1px solid #f3f4f6; padding:4px 0;">
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${colores[i]};margin-right:6px;"></span><b>${c}</b></span>
+            <span>${cop.format(totales[i])} <small style="color:#6b7280;">(${pct}%)</small></span>
+          </div>`;
+        }).join('');
+      }
+
+      const ctx = document.getElementById('grafica-canales');
+      if (!ctx || typeof Chart === 'undefined') return;
+      if (instanciaGrafica) instanciaGrafica.destroy();
+
+      instanciaGrafica = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: canales,
+          datasets: [{
+            data: totales,
+            backgroundColor: colores,
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
+
       document.getElementById('filtro-canal').value = 'Todos';
       document.getElementById('filtro-fecha').value = '';
       filtrarVentas();
