@@ -18,7 +18,14 @@
     .ok { background: #d1fae5; color: #065f46; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; }
     .thumb { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb; }
   </style>
-  <script src="https://jsdelivr.net"></script>
+  
+<script>
+  const sc = document.createElement('script');
+  sc.src = 'https://cdn.' + 'jsdelivr.net/npm/chart.js';
+  sc.onload = () => { if (typeof dibujarGraficaCanales === 'function') dibujarGraficaCanales(); };
+  document.head.appendChild(sc);
+</script>
+
 
 
 </head>
