@@ -4,11 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cocolupets - Tienda de Mascotas</title>
-
   <meta property="og:title" content="🐾 Cocolupets | Tienda Virtual de Mascotas" />
-<meta property="og:description" content="Alimentos, accesorios, juguetes e higiene para consentir a tu mascota. ¡Haz tu pedido fácil por WhatsApp!" />
-<meta property="og:type" content="website" />
-
+  <meta property="og:description" content="Alimentos, accesorios, juguetes e higiene para consentir a tu mascota. ¡Haz tu pedido fácil por WhatsApp!" />
+  <meta property="og:type" content="website" />
   <style>
     body { font-family: Arial, sans-serif; background: #f9fafb; margin: 0; color: #1f2937; }
     .hidden { display: none !important; }
@@ -34,20 +32,15 @@
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; justify-content: flex-end; z-index: 50; }
     .modal-box { background: white; width: 100%; max-width: 380px; height: 100%; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; }
     .btn-wa { width: 100%; background: #16a34a; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; }
-         .buscador-box { max-width: 500px; margin: 16px auto 4px; padding: 0 16px; }
+    .buscador-box { max-width: 500px; margin: 16px auto 4px; padding: 0 16px; }
     .buscador-input { width: 100%; padding: 12px 16px; border: 2px solid #a7f3d0; border-radius: 25px; font-size: 15px; outline: none; box-sizing: border-box; }
     .buscador-input:focus { border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.15); }
-        .alerta-stock { display: inline-block; background: #fef3c7; color: #b45309; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 12px; margin-bottom: 6px; }
+    .alerta-stock { display: inline-block; background: #fef3c7; color: #b45309; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 12px; margin-bottom: 6px; }
     .acciones-card { display: flex; gap: 6px; align-items: center; }
     .btn-share { background: #e0f2fe; color: #0369a1; border: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; }
-
-
-    
-  
   </style>
 </head>
 <body>
-
   <header>
     <div>
       <h1>🐾 Cocolupets</h1>
@@ -57,16 +50,15 @@
   </header>
 
   <section class="filtros" id="filtros-categorias">
-    <button onclick="filtrarCategoria('Todos')" class="btn-filtro activo">Todos</button>
-    <button onclick="filtrarCategoria('Alimento y concentrado')" class="btn-filtro">Alimento y concentrado</button>
-    <button onclick="filtrarCategoria('Accesorios y juguetes')" class="btn-filtro">Accesorios y juguetes</button>
-    <button onclick="filtrarCategoria('Higiene y cuidado')" class="btn-filtro">Higiene y cuidado</button>
+    <button onclick="filtrarCategoria('Todos', this)" class="btn-filtro activo">Todos</button>
+    <button onclick="filtrarCategoria('Alimento y concentrado', this)" class="btn-filtro">Alimento y concentrado</button>
+    <button onclick="filtrarCategoria('Accesorios y juguetes', this)" class="btn-filtro">Accesorios y juguetes</button>
+    <button onclick="filtrarCategoria('Higiene y cuidado', this)" class="btn-filtro">Higiene y cuidado</button>
   </section>
 
-    <div class="buscador-box">
+  <div class="buscador-box">
     <input type="text" id="buscador" class="buscador-input" placeholder="🔍 Buscar producto por nombre (ej. arena, collar, concentrado)..." oninput="aplicarFiltros()" />
   </div>
-
 
   <main>
     <div id="estado-carga" style="text-align:center; padding:40px; color:#4b5563; font-weight:bold;">
@@ -85,6 +77,15 @@
         <div id="lista-carrito" style="margin-top:15px;"></div>
       </div>
       <div style="border-top:1px solid #eee; padding-top:15px;">
+        <div style="margin-bottom:10px;">
+          <label for="zona-envio" style="font-size:13px; font-weight:bold; color:#374151; display:block; margin-bottom:4px;">🛵 Entrega o Domicilio:</label>
+          <select id="zona-envio" onchange="actualizarCarrito()" style="width:100%; padding:9px; border-radius:8px; border:1px solid #ccc; font-size:14px;">
+            <option value="0" data-nombre="Recoger en tienda">🏪 Recoger en tienda ($0)</option>
+            <option value="5000" data-nombre="Domicilio Zona Local">🛵 Domicilio Zona Local ($5.000)</option>
+            <option value="8000" data-nombre="Domicilio Bogotá">🚚 Domicilio Bogotá ($8.000)</option>
+            <option value="12000" data-nombre="Domicilio Alrededores">📦 Domicilio Alrededores ($12.000)</option>
+          </select>
+        </div>
         <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:18px; margin-bottom:12px;">
           <span>Total estimado:</span>
           <span id="total-carrito">$0</span>
@@ -94,22 +95,11 @@
       </div>
     </div>
   </div>
-
   <script>
-   const SUPABASE_URL = 'https://' + 'txevmftrloqzwgkzazpi' + '.supabase.co';
-
-
-
+    const SUPABASE_URL = 'https://' + 'txevmftrloqzwgkzazpi' + '.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_uL6hQmWcZZOF2zOBfEq1Ew_Fh-KV3TM';
-
-    
     const TELEFONO_TIENDA = '573219366867';
-
-
-    
-    let productosGlobales = [];
-    let carrito = [];
-
+    let productosGlobales = [], carrito = [], categoriaActual = 'Todos';
     const formatoCOP = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
 
     document.addEventListener('DOMContentLoaded', cargarProductos);
@@ -117,10 +107,8 @@
     async function cargarProductos() {
       const estadoCarga = document.getElementById('estado-carga');
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/productos?activo=eq.true&stock=gt.0&order=nombre.asc`, {
-          headers: { 'apikey': SUPABASE_KEY }
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + await res.text());
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/productos?activo=eq.true&stock=gt.0&order=nombre.asc`, { headers: { 'apikey': SUPABASE_KEY } });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         productosGlobales = await res.json();
         estadoCarga.classList.add('hidden');
         renderizarProductos(productosGlobales);
@@ -130,18 +118,12 @@
       }
     }
 
-        function renderizarProductos(lista) {
+    function renderizarProductos(lista) {
       const contenedor = document.getElementById('contenedor-productos');
-      contenedor.innerHTML = '';
-      if (lista.length === 0) {
-        contenedor.innerHTML = '<p>No hay productos que coincidan con tu búsqueda.</p>';
-        return;
-      }
+      contenedor.innerHTML = lista.length === 0 ? '<p>No hay productos que coincidan con tu búsqueda.</p>' : '';
       lista.forEach(prod => {
         const imagen = prod.imagen_url || 'https://placehold.co';
-        const alertaStock = prod.stock <= 3 
-          ? `<div class="alerta-stock">🔥 ¡Últimas ${prod.stock} unidades!</div>` 
-          : '';
+        const alertaStock = prod.stock <= 3 ? `<div class="alerta-stock">🔥 ¡Últimas ${prod.stock} unidades!</div>` : '';
         contenedor.innerHTML += `
           <div class="card">
             <div>
@@ -163,45 +145,31 @@
                 <button class="btn-add" onclick="agregarAlCarrito('${prod.id}')">+ Agregar</button>
               </div>
             </div>
-          </div>
-        `;
+          </div>`;
       });
     }
 
     function compartirProducto(nombre, precio) {
-
-      
-      const linkTienda = 'https://' + 'cocolupets' + '.github.io/';
-
+      const linkTienda = 'https://' + 'cocolupets' + '.github.io/cocolupets-tienda/';
       const mensaje = `🐾 Mira este producto en *Cocolupets*:\n*${nombre}* por solo *${formatoCOP.format(precio)}*\n\n🛒 Cómpralo aquí: ${linkTienda}`;
-      const url = 'https://api.' + 'whatsapp.com' + '/send?text=' + encodeURIComponent(mensaje);
-      window.location.href = url;
+      window.location.href = 'https://api.' + 'whatsapp.com' + '/send?text=' + encodeURIComponent(mensaje);
     }
-
-
-
-          let categoriaActual = 'Todos';
 
     function filtrarCategoria(cat, btn) {
       categoriaActual = cat;
-      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
+      document.querySelectorAll('.btn-filtro').forEach(b => b.classList.remove('activo'));
+      if (btn) btn.classList.add('activo');
       aplicarFiltros();
     }
 
     function aplicarFiltros() {
       const texto = (document.getElementById('buscador')?.value || '').toLowerCase().trim();
-      const filtrados = productosGlobales.filter(p => {
-        const coincideCat = categoriaActual === 'Todos' || p.categoria === categoriaActual;
-        const coincideTexto = p.nombre.toLowerCase().includes(texto) || (p.descripcion || '').toLowerCase().includes(texto);
-        return coincideCat && coincideTexto;
-      });
-      renderizarProductos(filtrados);
+      renderizarProductos(productosGlobales.filter(p => {
+        const okCat = categoriaActual === 'Todos' || p.categoria === categoriaActual;
+        const okTxt = p.nombre.toLowerCase().includes(texto) || (p.descripcion || '').toLowerCase().includes(texto);
+        return okCat && okTxt;
+      }));
     }
-
-
-
-    
 
     function agregarAlCarrito(id) {
       const prod = productosGlobales.find(p => p.id === id);
@@ -219,16 +187,14 @@
     function actualizarCarrito() {
       document.getElementById('contador-carrito').textContent = carrito.reduce((s, i) => s + i.cantidad, 0);
       const lista = document.getElementById('lista-carrito');
-      let total = 0;
+      let subtotal = 0;
       lista.innerHTML = carrito.length === 0 ? '<p style="color:#9ca3af;">Tu carrito está vacío.</p>' : '';
       carrito.forEach(i => {
-        total += i.precio * i.cantidad;
-        lista.innerHTML += `<div style="display:flex; justify-content:space-between; border-bottom:1px solid #f3f4f6; padding:8px 0;">
-          <span>${i.cantidad}x ${i.nombre}</span>
-          <b>${formatoCOP.format(i.precio * i.cantidad)}</b>
-        </div>`;
+        subtotal += i.precio * i.cantidad;
+        lista.innerHTML += `<div style="display:flex; justify-content:space-between; border-bottom:1px solid #f3f4f6; padding:8px 0;"><span>${i.cantidad}x ${i.nombre}</span><b>${formatoCOP.format(i.precio * i.cantidad)}</b></div>`;
       });
-      document.getElementById('total-carrito').textContent = formatoCOP.format(total);
+      const envio = Number(document.getElementById('zona-envio')?.value || 0);
+      document.getElementById('total-carrito').textContent = formatoCOP.format(subtotal + envio);
     }
 
     function abrirCarrito() { document.getElementById('modal-carrito').classList.remove('hidden'); }
@@ -237,16 +203,13 @@
     function enviarPedidoWhatsApp() {
       if (carrito.length === 0) return alert('Agrega al menos un producto.');
       const cliente = document.getElementById('nombre-cliente').value.trim() || 'Cliente Web';
-      let msg = `¡Hola *Cocolupets*! Soy *${cliente}* y quiero pedir:\n\n`;
-      let total = 0;
-      carrito.forEach(i => { total += i.precio * i.cantidad; msg += `• ${i.cantidad}x ${i.nombre} (${formatoCOP.format(i.precio * i.cantidad)})\n`; });
-      msg += `\n*Total:* ${formatoCOP.format(total)}`;
-
-      
-     const urlWA = 'https://api.' + 'whatsapp.com' + '/send?phone=' + TELEFONO_TIENDA + '&text=' + encodeURIComponent(msg);
-window.location.href = urlWA;
-
-
+      const selEnvio = document.getElementById('zona-envio');
+      const costoEnvio = selEnvio ? Number(selEnvio.value) : 0;
+      const nombreEnvio = selEnvio ? selEnvio.options[selEnvio.selectedIndex].getAttribute('data-nombre') : 'Recoger en tienda';
+      let msg = `¡Hola *Cocolupets*! Soy *${cliente}* y quiero pedir:\n\n`, subtotal = 0;
+      carrito.forEach(i => { subtotal += i.precio * i.cantidad; msg += `• ${i.cantidad}x ${i.nombre} (${formatoCOP.format(i.precio * i.cantidad)})\n`; });
+      msg += `\n*Subtotal:* ${formatoCOP.format(subtotal)}\n*Entrega:* ${nombreEnvio} (${formatoCOP.format(costoEnvio)})\n*Total a pagar:* ${formatoCOP.format(subtotal + costoEnvio)}`;
+      window.location.href = 'https://api.' + 'whatsapp.com' + '/send?phone=' + TELEFONO_TIENDA + '&text=' + encodeURIComponent(msg);
     }
   </script>
 </body>
