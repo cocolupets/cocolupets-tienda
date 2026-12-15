@@ -78,6 +78,8 @@
     <small style="color:#9ca3af; font-size:12px;">© 2026 Cocolupets • Tienda Virtual de Mascotas</small>
   </footer>
 
+    <div id="toast-aviso" style="position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#065f46; color:white; padding:10px 20px; border-radius:25px; font-size:14px; font-weight:bold; box-shadow:0 4px 12px rgba(0,0,0,0.2); z-index:100; display:none;"></div>
+
   
   <div id="modal-carrito" class="modal hidden">
     <div class="modal-box">
@@ -104,6 +106,9 @@
         </div>
         <input type="text" id="nombre-cliente" placeholder="Tu nombre (opcional)" style="width:100%; padding:10px; margin-bottom:10px; border:1px solid #ccc; border-radius:8px; box-sizing:border-box;" />
         <button class="btn-wa" onclick="enviarPedidoWhatsApp()">📲 Pedir por WhatsApp</button>
+
+                <button onclick="vaciarCarrito()" style="width:100%; background:#fee2e2; color:#991b1b; border:none; padding:9px; border-radius:8px; font-weight:bold; font-size:13px; cursor:pointer; margin-top:8px;">🗑️ Vaciar carrito</button>
+
       </div>
     </div>
   </div>
@@ -183,6 +188,24 @@
       }));
     }
 
+        function mostrarToast(texto) {
+      const t = document.getElementById('toast-aviso');
+      if (!t) return;
+      t.textContent = texto;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2200);
+    }
+
+    function vaciarCarrito() {
+      if (carrito.length === 0) return;
+      if (confirm('¿Deseas vaciar todos los productos del carrito?')) {
+        carrito = [];
+        actualizarCarrito();
+        mostrarToast('🗑️ Carrito vaciado');
+      }
+    }
+
     function agregarAlCarrito(id) {
       const prod = productosGlobales.find(p => p.id === id);
       if (!prod) return;
@@ -194,8 +217,11 @@
         carrito.push({ ...prod, cantidad: 1 });
       }
       actualizarCarrito();
+      mostrarToast(`✅ Agregado: ${prod.nombre}`);
     }
 
+
+    
         function cambiarCantidadCarrito(id, delta) {
       const item = carrito.find(i => i.id === id);
       const prod = productosGlobales.find(p => p.id === id);
