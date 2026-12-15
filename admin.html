@@ -92,11 +92,16 @@
       <table><thead><tr><th>Foto</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Acción</th></tr></thead><tbody id="lista"></tbody></table>
     </div>
 
-        <div class="box">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <div class="box">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
         <h3 style="margin:0; color:#059669;">📊 Rendimiento de Ventas por Canal</h3>
-        <small style="color:#6b7280;">Ingresos acumulados en COP</small>
+        <small id="gran-total-canales" style="font-weight:bold; color:#059669;">Total acumulado: $0</small>
       </div>
+      <div id="resumen-canales" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+
+
+          
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:16px; align-items:center;">
         <div style="max-height:240px; display:flex; justify-content:center;">
           <canvas id="grafica-canales"></canvas>
