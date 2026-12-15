@@ -18,16 +18,6 @@
     .ok { background: #d1fae5; color: #065f46; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; }
     .thumb { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb; }
   </style>
-  
-<script>
-  const sc = document.createElement('script');
-  sc.src = 'https://cdn.' + 'jsdelivr.net/npm/chart.js';
-  sc.onload = () => { if (typeof dibujarGraficaCanales === 'function') dibujarGraficaCanales(); };
-  document.head.appendChild(sc);
-</script>
-
-
-
 </head>
 <body>
   <div id="login-box" class="box" style="max-width:380px; margin-top:50px;">
@@ -84,7 +74,7 @@
       </div>
     </div>
 
-        <div class="box">
+    <div class="box">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <h3 style="margin:0;">📋 Inventario Actual</h3>
         <button onclick="exportarInventarioCSV()" style="width:auto; background:#0284c7; padding:7px 12px; margin:0; font-size:13px;">📥 Exportar Inventario (Excel)</button>
@@ -92,7 +82,7 @@
       <table><thead><tr><th>Foto</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Acción</th></tr></thead><tbody id="lista"></tbody></table>
     </div>
 
-            <div class="box">
+    <div class="box">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
         <h3 style="margin:0; color:#059669;">📊 Rendimiento de Ventas por Canal</h3>
         <small id="gran-total-canales" style="font-weight:bold; color:#059669;">Total acumulado: $0</small>
@@ -100,20 +90,7 @@
       <div id="resumen-canales" style="display:flex; flex-direction:column; gap:12px;"></div>
     </div>
 
-
-          
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:16px; align-items:center;">
-        <div style="max-height:240px; display:flex; justify-content:center;">
-          <canvas id="grafica-canales"></canvas>
-        </div>
-        <div id="resumen-canales" style="font-size:14px; line-height:1.8;"></div>
-      </div>
-    </div>
-
-
-
-    
-       <div class="box">
+    <div class="box">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <h3 style="margin:0;">🧾 Historial de Ventas</h3>
         <button onclick="exportarVentasCSV()" style="width:auto; background:#059669; padding:7px 12px; margin:0; font-size:13px;">📥 Exportar Ventas (Excel)</button>
@@ -132,14 +109,11 @@
       </div>
       <table><thead><tr><th>Fecha</th><th>Cliente</th><th>Canal</th><th>Total</th></tr></thead><tbody id="ventas"></tbody></table>
     </div>
-
-
   </div>
-
-    <script>
+  <script>
     const URL_SB = 'https://' + 'txevmftrloqzwgkzazpi' + '.supabase.co';
     const KEY_SB = 'sb_publishable_uL6hQmWcZZOF2zOBfEq1Ew_Fh-KV3TM';
-    let token = '', cache = [];
+    let token = '', cache = [], ventasCache = [];
     const cop = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
     const hdr = (p) => Object.assign({ 'apikey': KEY_SB, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, p ? { 'Prefer': p } : {});
 
@@ -173,94 +147,52 @@
       document.getElementById('m-tot').textContent = cache.length;
       document.getElementById('m-low').textContent = low;
 
-            const r2 = await fetch(URL_SB + '/rest/v1/ventas?order=created_at.desc', { headers: hdr() });
+      const r2 = await fetch(URL_SB + '/rest/v1/ventas?order=created_at.desc', { headers: hdr() });
       ventasCache = await r2.json() || [];
-      const hoy = new Date().toISOString().split('T')[0];
-      let sumHoy = 0;
-      ventasCache.forEach(v => {
-        if (v.created_at && v.created_at.startsWith(hoy)) sumHoy += Number(v.total);
-      });
+      const hoy = new Date().toISOString().split('T')[0]; let sumHoy = 0;
+      ventasCache.forEach(v => { if (v.created_at && v.created_at.startsWith(hoy)) sumHoy += Number(v.total); });
       document.getElementById('m-hoy').textContent = cop.format(sumHoy);
       filtrarVentas();
+      dibujarGraficaCanales();
     }
 
-    let ventasCache = [];
+    function dibujarGraficaCanales() {
+      const canales = ['Instagram', 'Facebook', 'WhatsApp', 'Punto físico'];
+      const colores = ['#e1306c', '#1877f2', '#25d366', '#f59e0b'];
+      const totales = canales.map(c => ventasCache.filter(v => v.canal === c).reduce((acc, v) => acc + Number(v.total), 0));
+      const granTotal = totales.reduce((a, b) => a + b, 0);
+      document.getElementById('gran-total-canales').textContent = 'Total acumulado: ' + cop.format(granTotal);
+      document.getElementById('resumen-canales').innerHTML = canales.map((c, i) => {
+        const pct = granTotal > 0 ? Math.round((totales[i] / granTotal) * 100) : 0;
+        return `<div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px;"><span><b>${c}</b></span><span>${cop.format(totales[i])} <small style="color:#6b7280;">(${pct}%)</small></span></div><div style="width:100%;background:#e5e7eb;height:12px;border-radius:999px;overflow:hidden;"><div style="width:${pct}%;background:${colores[i]};height:100%;border-radius:999px;"></div></div></div>`;
+      }).join('');
+    }
 
     function filtrarVentas() {
       const canalSel = document.getElementById('filtro-canal')?.value || 'Todos';
       const fechaSel = document.getElementById('filtro-fecha')?.value || '';
-      const tv = document.getElementById('ventas');
-      tv.innerHTML = '';
-      let suma = 0;
-
+      const tv = document.getElementById('ventas'); tv.innerHTML = ''; let suma = 0;
       const filtradas = ventasCache.filter(v => {
         const okCanal = canalSel === 'Todos' || v.canal === canalSel;
         const fechaLocalISO = v.created_at ? new Date(v.created_at).toLocaleDateString('en-CA') : '';
-        const okFecha = !fechaSel || fechaLocalISO === fechaSel;
-        return okCanal && okFecha;
+        return okCanal && (!fechaSel || fechaLocalISO === fechaSel);
       });
-
       if (filtradas.length === 0) {
-        tv.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#6b7280;">No hay ventas para ese filtro.</td></tr>';
+        tv.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#6b7280;">No hay ventas para ese filtro.</td></tr>';
       } else {
         filtradas.forEach(v => {
           suma += Number(v.total);
           tv.innerHTML += `<tr><td>${new Date(v.created_at).toLocaleString('es-CO')}</td><td>${v.cliente}</td><td><b>${v.canal}</b></td><td style="color:#059669;font-weight:bold;">${cop.format(v.total)}</td></tr>`;
         });
       }
-      const lbl = document.getElementById('total-filtrado');
-      if (lbl) lbl.textContent = 'Total filtrado: ' + cop.format(suma);
+      document.getElementById('total-filtrado').textContent = 'Total filtrado: ' + cop.format(suma);
     }
 
     function limpiarFiltrosVentas() {
-          let instanciaGrafica = null;
-
-    function dibujarGraficaCanales() {
-      const canales = ['Instagram', 'Facebook', 'WhatsApp', 'Punto físico'];
-      const colores = ['#e1306c', '#1877f2', '#25d366', '#f59e0b'];
-      const totales = canales.map(c =>
-        ventasCache.filter(v => v.canal === c).reduce((acc, v) => acc + Number(v.total), 0)
-      );
-
-      const resumenDiv = document.getElementById('resumen-canales');
-      if (resumenDiv) {
-        const granTotal = totales.reduce((a, b) => a + b, 0);
-        resumenDiv.innerHTML = canales.map((c, i) => {
-          const pct = granTotal > 0 ? Math.round((totales[i] / granTotal) * 100) : 0;
-          return `<div style="display:flex; justify-content:space-between; border-bottom:1px solid #f3f4f6; padding:4px 0;">
-            <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${colores[i]};margin-right:6px;"></span><b>${c}</b></span>
-            <span>${cop.format(totales[i])} <small style="color:#6b7280;">(${pct}%)</small></span>
-          </div>`;
-        }).join('');
-      }
-
-      const ctx = document.getElementById('grafica-canales');
-      if (!ctx || typeof Chart === 'undefined') return;
-      if (instanciaGrafica) instanciaGrafica.destroy();
-
-      instanciaGrafica = new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-          labels: canales,
-          datasets: [{
-            data: totales,
-            backgroundColor: colores,
-            borderWidth: 2
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom' } }
-        }
-      });
-    }
-
       document.getElementById('filtro-canal').value = 'Todos';
       document.getElementById('filtro-fecha').value = '';
       filtrarVentas();
     }
-
 
     async function registrarVenta() {
       const id = document.getElementById('v-prod').value, cant = Number(document.getElementById('v-cant').value);
@@ -281,46 +213,29 @@
       const archivo = document.getElementById('foto').files[0], btn = document.getElementById('btn-guardar');
       if (!nombre || !precio) return alert('Completa nombre y precio.');
       btn.textContent = 'Subiendo foto y guardando...';
-
       let imagen_url = null;
       if (archivo) {
         const ext = archivo.name.split('.').pop();
         const nombreArchivo = `${Date.now()}.${ext}`;
-        const up = await fetch(`${URL_SB}/storage/v1/object/productos/${nombreArchivo}`, {
-          method: 'POST',
-          headers: { 'apikey': KEY_SB, 'Authorization': 'Bearer ' + token, 'Content-Type': archivo.type || 'image/jpeg' },
-          body: archivo
-        });
+        const up = await fetch(`${URL_SB}/storage/v1/object/productos/${nombreArchivo}`, { method: 'POST', headers: { 'apikey': KEY_SB, 'Authorization': 'Bearer ' + token, 'Content-Type': archivo.type || 'image/jpeg' }, body: archivo });
         if (!up.ok) { btn.textContent = 'Guardar en la Nube'; return alert('Error al subir foto: ' + await up.text()); }
         imagen_url = `${URL_SB}/storage/v1/object/public/productos/${nombreArchivo}`;
       }
-
-      await fetch(URL_SB + '/rest/v1/productos', {
-        method: 'POST', headers: hdr('return=minimal'),
-        body: JSON.stringify({ nombre, categoria, precio, stock, imagen_url, activo: true })
-      });
+      await fetch(URL_SB + '/rest/v1/productos', { method: 'POST', headers: hdr('return=minimal'), body: JSON.stringify({ nombre, categoria, precio, stock, imagen_url, activo: true }) });
       btn.textContent = 'Guardar en la Nube';
       alert('✅ Producto y fotografía guardados en la nube.');
-      document.getElementById('nom').value = ''; document.getElementById('pre').value = '';
-      document.getElementById('stk').value = ''; document.getElementById('foto').value = '';
+      document.getElementById('nom').value = ''; document.getElementById('pre').value = ''; document.getElementById('stk').value = ''; document.getElementById('foto').value = '';
       cargar();
     }
 
     async function editarPrecio(id, nombre, precioActual) {
       const nuevo = prompt(`Nuevo precio en COP para "${nombre}":`, precioActual);
       if (!nuevo || isNaN(nuevo) || Number(nuevo) <= 0) return;
-      await fetch(URL_SB + '/rest/v1/productos?id=eq.' + id, {
-        method: 'PATCH',
-        headers: hdr('return=minimal'),
-        body: JSON.stringify({ precio: Number(nuevo) })
-      });
-      alert('✅ Precio actualizado.');
-      cargar();
+      await fetch(URL_SB + '/rest/v1/productos?id=eq.' + id, { method: 'PATCH', headers: hdr('return=minimal'), body: JSON.stringify({ precio: Number(nuevo) }) });
+      alert('✅ Precio actualizado.'); cargar();
     }
 
-    async function sumar(id, s) { await fetch(URL_SB + '/rest/v1/productos?id=eq.' + id, { method: 'PATCH', headers: hdr('return=minimal'), body: JSON.stringify({ stock: s + 1 }) }); cargar(); }
-    async function borrar(id) { if (confirm('¿Eliminar?')) { await fetch(URL_SB + '/rest/v1/productos?id=eq.' + id, { method: 'DELETE', headers: hdr('return=minimal') }); cargar(); } }
-       function descargarCSV(nombreArchivo, filas) {
+    function descargarCSV(nombreArchivo, filas) {
       const contenido = '\uFEFF' + filas.map(f => f.join(';')).join('\n');
       const blob = new Blob([contenido], { type: 'text/csv;charset=utf-8;' });
       const enlace = document.createElement('a');
@@ -332,28 +247,19 @@
     function exportarInventarioCSV() {
       if (!cache || cache.length === 0) return alert('No hay productos para exportar.');
       const filas = [['Producto', 'Categoria', 'Precio_COP', 'Stock_Actual', 'Estado']];
-      cache.forEach(p => {
-        filas.push([`"${p.nombre}"`, `"${p.categoria}"`, p.precio, p.stock, p.stock < 3 ? 'Stock Bajo' : 'Disponible']);
-      });
-      const fecha = new Date().toISOString().split('T')[0];
-      descargarCSV(`Inventario_Cocolupets_${fecha}.csv`, filas);
+      cache.forEach(p => filas.push([`"${p.nombre}"`, `"${p.categoria}"`, p.precio, p.stock, p.stock < 3 ? 'Stock Bajo' : 'Disponible']));
+      descargarCSV(`Inventario_Cocolupets_${new Date().toISOString().split('T')[0]}.csv`, filas);
     }
 
-    async function exportarVentasCSV() {
-      const r = await fetch(URL_SB + '/rest/v1/ventas?order=created_at.desc', { headers: hdr() });
-      const todasVentas = await r.json();
-      if (!todasVentas || todasVentas.length === 0) return alert('Aún no hay ventas registradas.');
+    function exportarVentasCSV() {
+      if (!ventasCache || ventasCache.length === 0) return alert('Aún no hay ventas registradas.');
       const filas = [['Fecha_Hora', 'Cliente', 'Canal_Venta', 'Total_COP']];
-      todasVentas.forEach(v => {
-        const fechaLocal = new Date(v.created_at).toLocaleString('es-CO').replace(',', '');
-        filas.push([`"${fechaLocal}"`, `"${v.cliente}"`, `"${v.canal}"`, v.total]);
-      });
-      const fecha = new Date().toISOString().split('T')[0];
-      descargarCSV(`Ventas_Cocolupets_${fecha}.csv`, filas);
+      ventasCache.forEach(v => filas.push([`"${new Date(v.created_at).toLocaleString('es-CO').replace(',', '')}"`, `"${v.cliente}"`, `"${v.canal}"`, v.total]));
+      descargarCSV(`Ventas_Cocolupets_${new Date().toISOString().split('T')[0]}.csv`, filas);
     }
 
-    
-    </script>
+    async function sumar(id, s) { await fetch(URL_SB + '/rest/v1/productos?id=eq.' + id, { method: 'PATCH', headers: hdr('return=minimal'), body: JSON.stringify({ stock: s + 1 }) }); cargar(); }
+    async function borrar(id) { if (confirm('¿Eliminar?')) { await fetch(URL_SB + '/rest/v1/productos?id=eq.' + id, { method: 'DELETE', headers: hdr('return=minimal') }); cargar(); } }
+  </script>
 </body>
 </html>
-
