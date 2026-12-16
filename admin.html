@@ -8,7 +8,7 @@
     body { font-family: Arial, sans-serif; background: #f3f4f6; padding: 20px; color: #1f2937; margin: 0; }
     .hidden { display: none !important; }
     .box { background: white; max-width: 900px; margin: 16px auto; padding: 20px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; max-width: 900px; margin: 16px auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; max-width: 900px; margin: 16px auto; }
     .stat { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
     input, select, button { width: 100%; padding: 9px; margin: 5px 0 10px; border-radius: 6px; border: 1px solid #d1d5db; box-sizing: border-box; }
     button { background: #059669; color: white; font-weight: bold; border: none; cursor: pointer; }
@@ -39,10 +39,12 @@
 
     <div class="grid">
       <div class="stat"><small>VENTAS HOY</small><h2 id="m-hoy" style="margin:5px 0 0; color:#059669;">$0</h2></div>
+      <div class="stat"><small>VENTAS DEL MES</small><h2 id="m-mes" style="margin:5px 0 0; color:#0284c7;">$0</h2></div>
       <div class="stat"><small>PRODUCTOS</small><h2 id="m-tot" style="margin:5px 0 0;">0</h2></div>
       <div class="stat"><small>STOCK BAJO (&lt;3)</small><h2 id="m-low" style="margin:5px 0 0; color:#dc2626;">0</h2></div>
     </div>
-       <div id="banner-stock-critico" class="box hidden" style="background:#fef2f2; border:1px solid #fecaca; color:#991b1b;">
+
+    <div id="banner-stock-critico" class="box hidden" style="background:#fef2f2; border:1px solid #fecaca; color:#991b1b;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div>
           <h4 style="margin:0 0 4px;">⚠️ Alerta de Reposición de Inventario</h4>
@@ -52,7 +54,7 @@
       </div>
     </div>
 
-    <div class="grid">
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
       <div class="box" style="margin:0;">
         <h3 style="margin-top:0; color:#059669;">💰 Registrar Venta</h3>
         <select id="v-prod"><option value="">Selecciona producto...</option></select>
@@ -76,6 +78,7 @@
           <option value="Higiene y cuidado">Higiene y cuidado</option>
           <option value="Snacks y premios">Snacks y premios</option>
         </select>
+        <input type="text" id="desc" placeholder="Descripción corta (opcional)" />
         <input type="number" id="pre" placeholder="Precio COP" />
         <input type="number" id="stk" placeholder="Stock inicial" />
         <input type="file" id="foto" accept="image/*" />
@@ -166,28 +169,30 @@
       });
       document.getElementById('m-tot').textContent = cache.length;
       document.getElementById('m-low').textContent = low;
+      document.getElementById('valor-bodega').textContent = 'Capital en bodega: ' + cop.format(capitalBodega);
 
-            const criticos = cache.filter(p => Number(p.stock) < 3);
+      const criticos = cache.filter(p => Number(p.stock) < 3);
       const banner = document.getElementById('banner-stock-critico');
       const txtCritico = document.getElementById('texto-stock-critico');
-      if (banner && txtCritico) {
-        if (criticos.length > 0) {
-          txtCritico.innerHTML = 'Tienes <b>' + criticos.length + ' producto(s)</b> por agotarse: ' + criticos.map(p => `<b>${p.nombre}</b> (${p.stock} uds)`).join(', ') + '.';
-          banner.classList.remove('hidden');
-        } else {
-          banner.classList.add('hidden');
-        }
+      if (criticos.length > 0) {
+        txtCritico.innerHTML = 'Tienes <b>' + criticos.length + ' producto(s)</b> por agotarse: ' + criticos.map(p => `<b>${p.nombre}</b> (${p.stock} uds)`).join(', ') + '.';
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
       }
-
-      
-      document.getElementById('valor-bodega').textContent = 'Capital en bodega: ' + cop.format(capitalBodega);
       renderizarInventarioAdmin();
 
       const r2 = await fetch(URL_SB + '/rest/v1/ventas?order=created_at.desc', { headers: hdr() });
       ventasCache = await r2.json() || [];
-      const hoy = new Date().toISOString().split('T')[0]; let sumHoy = 0;
-      ventasCache.forEach(v => { if (v.created_at && v.created_at.startsWith(hoy)) sumHoy += Number(v.total); });
+      const hoy = new Date().toISOString().split('T')[0];
+      const mesActual = hoy.slice(0, 7);
+      let sumHoy = 0, sumMes = 0;
+      ventasCache.forEach(v => {
+        if (v.created_at && v.created_at.startsWith(hoy)) sumHoy += Number(v.total);
+        if (v.created_at && v.created_at.startsWith(mesActual)) sumMes += Number(v.total);
+      });
       document.getElementById('m-hoy').textContent = cop.format(sumHoy);
+      document.getElementById('m-mes').textContent = cop.format(sumMes);
       filtrarVentas();
       dibujarGraficaCanales();
 
@@ -208,11 +213,9 @@
         .slice(0, 5);
 
       const topTb = document.getElementById('top-productos');
-      if (topTb) {
-        topTb.innerHTML = ranking.length === 0
-          ? '<tr><td colspan="4" style="text-align:center;color:#6b7280;">Aún no hay ventas registradas para calcular el ranking.</td></tr>'
-          : ranking.map((item, idx) => `<tr><td><b>#${idx + 1}</b></td><td>${item.nombre}</td><td><span class="ok">${item.cant} uds</span></td><td style="color:#059669;font-weight:bold;">${cop.format(item.total)}</td></tr>`).join('');
-      }
+      topTb.innerHTML = ranking.length === 0
+        ? '<tr><td colspan="4" style="text-align:center;color:#6b7280;">Aún no hay ventas registradas para calcular el ranking.</td></tr>'
+        : ranking.map((item, idx) => `<tr><td><b>#${idx + 1}</b></td><td>${item.nombre}</td><td><span class="ok">${item.cant} uds</span></td><td style="color:#059669;font-weight:bold;">${cop.format(item.total)}</td></tr>`).join('');
     }
 
     function renderizarInventarioAdmin() {
@@ -226,7 +229,8 @@
       }
       filtrados.forEach(p => {
         const img = p.imagen_url || 'https://placehold.co';
-        tb.innerHTML += `<tr><td><img src="${img}" class="thumb" /></td><td><b>${p.nombre}</b></td><td>${p.categoria}</td><td>${cop.format(p.precio)}</td><td><span class="${p.stock < 3 ? 'low' : 'ok'}">${p.stock} uds</span></td><td style="white-space:nowrap;"><button onclick="editarPrecio('${p.id}','${p.nombre.replace(/'/g, "\\'")}',${p.precio})" style="width:auto;padding:4px 8px;margin:0 3px 0 0;background:#f59e0b;" title="Editar precio">✏️</button><button onclick="sumar('${p.id}',${p.stock})" style="width:auto;padding:4px 8px;margin:0 3px 0 0;background:#2563eb;" title="Sumar 1">+1</button><button onclick="borrar('${p.id}')" style="width:auto;padding:4px 8px;margin:0;background:#dc2626;" title="Eliminar">X</button></td></tr>`;
+        const descSafe = (p.descripcion || '').replace(/'/g, "\\'");
+        tb.innerHTML += `<tr><td><img src="${img}" class="thumb" /></td><td><b>${p.nombre}</b><br/><small style="color:#6b7280;">${p.descripcion || ''}</small></td><td>${p.categoria}</td><td>${cop.format(p.precio)}</td><td><span class="${p.stock < 3 ? 'low' : 'ok'}">${p.stock} uds</span></td><td style="white-space:nowrap;"><button onclick="editarProducto('${p.id}','${p.nombre.replace(/'/g, "\\'")}',${p.precio},'${descSafe}')" style="width:auto;padding:4px 8px;margin:0 3px 0 0;background:#f59e0b;" title="Editar precio y descripción">✏️</button><button onclick="sumar('${p.id}',${p.stock})" style="width:auto;padding:4px 8px;margin:0 3px 0 0;background:#2563eb;" title="Sumar 1">+1</button><button onclick="borrar('${p.id}')" style="width:auto;padding:4px 8px;margin:0;background:#dc2626;" title="Eliminar">X</button></td></tr>`;
       });
     }
 
@@ -241,6 +245,7 @@
         return `<div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px;"><span><b>${c}</b></span><span>${cop.format(totales[i])} <small style="color:#6b7280;">(${pct}%)</small></span></div><div style="width:100%;background:#e5e7eb;height:12px;border-radius:999px;overflow:hidden;"><div style="width:${pct}%;background:${colores[i]};height:100%;border-radius:999px;"></div></div></div>`;
       }).join('');
     }
+
     function filtrarVentas() {
       const canalSel = document.getElementById('filtro-canal')?.value || 'Todos';
       const fechaSel = document.getElementById('filtro-fecha')?.value || '';
@@ -282,6 +287,7 @@
 
     async function guardarProducto() {
       const nombre = document.getElementById('nom').value.trim(), categoria = document.getElementById('cat').value;
+      const descripcion = document.getElementById('desc').value.trim();
       const precio = Number(document.getElementById('pre').value), stock = Number(document.getElementById('stk').value);
       const archivo = document.getElementById('foto').files[0], btn = document.getElementById('btn-guardar');
       if (!nombre || !precio) return alert('Completa nombre y precio.');
@@ -294,18 +300,21 @@
         if (!up.ok) { btn.textContent = 'Guardar en la Nube'; return alert('Error al subir foto: ' + await up.text()); }
         imagen_url = `${URL_SB}/storage/v1/object/public/productos/${nombreArchivo}`;
       }
-      await fetch(URL_SB + '/rest/v1/productos', { method: 'POST', headers: hdr('return=minimal'), body: JSON.stringify({ nombre, categoria, precio, stock, imagen_url, activo: true }) });
+      await fetch(URL_SB + '/rest/v1/productos', { method: 'POST', headers: hdr('return=minimal'), body: JSON.stringify({ nombre, categoria, descripcion, precio, stock, imagen_url, activo: true }) });
       btn.textContent = 'Guardar en la Nube';
       alert('✅ Producto y fotografía guardados en la nube.');
-      document.getElementById('nom').value = ''; document.getElementById('pre').value = ''; document.getElementById('stk').value = ''; document.getElementById('foto').value = '';
+      document.getElementById('nom').value = ''; document.getElementById('desc').value = '';
+      document.getElementById('pre').value = ''; document.getElementById('stk').value = ''; document.getElementById('foto').value = '';
       cargar();
     }
 
-    async function editarPrecio(id, nombre, precioActual) {
+    async function editarProducto(id, nombre, precioActual, descActual) {
       const nuevo = prompt(`Nuevo precio en COP para "${nombre}":`, precioActual);
       if (!nuevo || isNaN(nuevo) || Number(nuevo) <= 0) return;
-      await fetch(URL_SB + '/rest/v1/productos?id=eq.' + id, { method: 'PATCH', headers: hdr('return=minimal'), body: JSON.stringify({ precio: Number(nuevo) }) });
-      alert('✅ Precio actualizado.'); cargar();
+      const nuevaDesc = prompt(`Descripción corta para "${nombre}" (deja igual o edita):`, descActual);
+      if (nuevaDesc === null) return;
+      await fetch(URL_SB + '/rest/v1/productos?id=eq.' + id, { method: 'PATCH', headers: hdr('return=minimal'), body: JSON.stringify({ precio: Number(nuevo), descripcion: nuevaDesc.trim() }) });
+      alert('✅ Producto actualizado.'); cargar();
     }
 
     function descargarCSV(nombreArchivo, filas) {
