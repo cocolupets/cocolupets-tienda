@@ -19,10 +19,12 @@
     .btn-filtro.activo { background: #059669; color: white; border-color: #059669; }
     main { max-width: 1100px; margin: 20px auto; padding: 0 20px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
-    .card { background: white; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+    .card { background: white; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.05); position: relative; }
     .card img { width: 100%; height: 170px; object-fit: cover; background: #ecfdf5; }
     .card-body { padding: 15px; }
     .badge { background: #ecfdf5; color: #059669; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 6px; }
+    .badge-oferta { position: absolute; top: 10px; right: 10px; background: #dc2626; color: white; font-size: 11px; font-weight: bold; padding: 4px 10px; border-radius: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+    .precio-antes { font-size: 12px; color: #9ca3af; text-decoration: line-through; display: block; }
     .card h3 { margin: 8px 0 4px; font-size: 16px; }
     .card p { margin: 0; font-size: 12px; color: #6b7280; }
     .card-footer { padding: 15px; padding-top: 0; display: flex; justify-content: space-between; align-items: center; }
@@ -30,12 +32,12 @@
     .stock { font-size: 11px; color: #6b7280; display: block; }
     .btn-add { background: #059669; color: white; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; justify-content: flex-end; z-index: 50; }
-    .modal-box { background: white; width: 100%; max-width: 380px; height: 100%; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; }
+    .modal-box { background: white; width: 100%; max-width: 380px; height: 100%; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto; }
     .btn-wa { width: 100%; background: #16a34a; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; }
     .buscador-box { max-width: 500px; margin: 16px auto 4px; padding: 0 16px; }
     .buscador-input { width: 100%; padding: 12px 16px; border: 2px solid #a7f3d0; border-radius: 25px; font-size: 15px; outline: none; box-sizing: border-box; }
     .buscador-input:focus { border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.15); }
-    .alerta-stock { display: inline-block; background: #fef3c7; color: #b45309; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 12px; margin-bottom: 6px; }
+    .alerta-stock { display: inline-block; background: #fef3c7; color: #b45309; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 12px; margin-top: 6px; }
     .acciones-card { display: flex; gap: 6px; align-items: center; }
     .btn-share { background: #e0f2fe; color: #0369a1; border: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; }
   </style>
@@ -54,6 +56,7 @@
     <button onclick="filtrarCategoria('Alimento y concentrado', this)" class="btn-filtro">Alimento y concentrado</button>
     <button onclick="filtrarCategoria('Accesorios y juguetes', this)" class="btn-filtro">Accesorios y juguetes</button>
     <button onclick="filtrarCategoria('Higiene y cuidado', this)" class="btn-filtro">Higiene y cuidado</button>
+    <button onclick="filtrarCategoria('Snacks y premios', this)" class="btn-filtro">🔥 Ofertas y Snacks</button>
   </section>
 
   <div class="buscador-box">
@@ -66,6 +69,7 @@
     </div>
     <div id="contenedor-productos" class="grid"></div>
   </main>
+
   <footer style="background:#1f2937; color:#f9fafb; text-align:center; padding:28px 16px; margin-top:40px;">
     <h3 style="margin:0 0 6px; color:#34d399; font-size:18px;">🐾 Síguenos en nuestras redes sociales</h3>
     <p style="margin:0 0 16px; font-size:13px; color:#d1d5db;">Conoce novedades, tips y promociones para consentir a tu mascota</p>
@@ -78,9 +82,8 @@
     <small style="color:#9ca3af; font-size:12px;">© 2026 Cocolupets • Tienda Virtual de Mascotas</small>
   </footer>
 
-    <div id="toast-aviso" style="position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#065f46; color:white; padding:10px 20px; border-radius:25px; font-size:14px; font-weight:bold; box-shadow:0 4px 12px rgba(0,0,0,0.2); z-index:100; display:none;"></div>
+  <div id="toast-aviso" style="position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#065f46; color:white; padding:10px 20px; border-radius:25px; font-size:14px; font-weight:bold; box-shadow:0 4px 12px rgba(0,0,0,0.2); z-index:100; display:none;"></div>
 
-  
   <div id="modal-carrito" class="modal hidden">
     <div class="modal-box">
       <div>
@@ -106,9 +109,8 @@
         </div>
         <input type="text" id="nombre-cliente" placeholder="Tu nombre (opcional)" style="width:100%; padding:10px; margin-bottom:10px; border:1px solid #ccc; border-radius:8px; box-sizing:border-box;" />
         <button class="btn-wa" onclick="enviarPedidoWhatsApp()">📲 Pedir por WhatsApp</button>
-
-                <button onclick="vaciarCarrito()" style="width:100%; background:#fee2e2; color:#991b1b; border:none; padding:9px; border-radius:8px; font-weight:bold; font-size:13px; cursor:pointer; margin-top:8px;">🗑️ Vaciar carrito</button>
-
+        <button onclick="copiarResumenPedido()" style="width:100%; background:#e0f2fe; color:#0369a1; border:none; padding:10px; border-radius:8px; font-weight:bold; font-size:13px; cursor:pointer; margin-top:8px;">📋 Copiar resumen del pedido</button>
+        <button onclick="vaciarCarrito()" style="width:100%; background:#fee2e2; color:#991b1b; border:none; padding:9px; border-radius:8px; font-weight:bold; font-size:13px; cursor:pointer; margin-top:8px;">🗑️ Vaciar carrito</button>
       </div>
     </div>
   </div>
@@ -140,13 +142,17 @@
       contenedor.innerHTML = lista.length === 0 ? '<p>No hay productos que coincidan con tu búsqueda.</p>' : '';
       lista.forEach(prod => {
         const imagen = prod.imagen_url || 'https://placehold.co';
+        const esOferta = prod.categoria === 'Snacks y premios' || /oferta|promo/i.test(prod.nombre);
+        const badgeOferta = esOferta ? '<span class="badge-oferta">🔥 OFERTA</span>' : '';
+        const precioAnterior = esOferta ? `<span class="precio-antes">Antes: ${formatoCOP.format(Math.round(prod.precio * 1.15))}</span>` : '';
         const alertaStock = prod.stock <= 3 ? `<div class="alerta-stock">🔥 ¡Últimas ${prod.stock} unidades!</div>` : '';
         contenedor.innerHTML += `
           <div class="card">
+            ${badgeOferta}
             <div>
               <img src="${imagen}" alt="${prod.nombre}" />
               <div class="card-body">
-                <span class="badge">${prod.categoria}</span>
+                <span class="badge">${prod.categoria}</span><br/>
                 ${alertaStock}
                 <h3>${prod.nombre}</h3>
                 <p>${prod.descripcion || ''}</p>
@@ -154,6 +160,7 @@
             </div>
             <div class="card-footer">
               <div>
+                ${precioAnterior}
                 <span class="precio">${formatoCOP.format(prod.precio)}</span>
                 <span class="stock">Disponibles: ${prod.stock}</span>
               </div>
@@ -188,7 +195,7 @@
       }));
     }
 
-        function mostrarToast(texto) {
+    function mostrarToast(texto) {
       const t = document.getElementById('toast-aviso');
       if (!t) return;
       t.textContent = texto;
@@ -220,20 +227,14 @@
       mostrarToast(`✅ Agregado: ${prod.nombre}`);
     }
 
-
-    
-        function cambiarCantidadCarrito(id, delta) {
+    function cambiarCantidadCarrito(id, delta) {
       const item = carrito.find(i => i.id === id);
       const prod = productosGlobales.find(p => p.id === id);
       if (!item || !prod) return;
       const nuevaCant = item.cantidad + delta;
-      if (nuevaCant <= 0) {
-        carrito = carrito.filter(i => i.id !== id);
-      } else if (nuevaCant <= prod.stock) {
-        item.cantidad = nuevaCant;
-      } else {
-        return alert('No hay más unidades disponibles en stock.');
-      }
+      if (nuevaCant <= 0) carrito = carrito.filter(i => i.id !== id);
+      else if (nuevaCant <= prod.stock) item.cantidad = nuevaCant;
+      else return alert('No hay más unidades disponibles en stock.');
       actualizarCarrito();
     }
 
@@ -246,10 +247,7 @@
         subtotal += i.precio * i.cantidad;
         lista.innerHTML += `
           <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #f3f4f6; padding:10px 0; gap:8px;">
-            <div style="flex:1;">
-              <div style="font-weight:bold; font-size:14px;">${i.nombre}</div>
-              <small style="color:#6b7280;">${formatoCOP.format(i.precio)} c/u</small>
-            </div>
+            <div style="flex:1;"><div style="font-weight:bold; font-size:14px;">${i.nombre}</div><small style="color:#6b7280;">${formatoCOP.format(i.precio)} c/u</small></div>
             <div style="display:flex; align-items:center; gap:5px;">
               <button onclick="cambiarCantidadCarrito('${i.id}', -1)" style="width:26px; height:26px; border:1px solid #d1d5db; background:#f9fafb; border-radius:6px; cursor:pointer; font-weight:bold;">-</button>
               <span style="min-width:20px; text-align:center; font-weight:bold;">${i.cantidad}</span>
@@ -262,12 +260,10 @@
       document.getElementById('total-carrito').textContent = formatoCOP.format(subtotal + envio);
     }
 
-
     function abrirCarrito() { document.getElementById('modal-carrito').classList.remove('hidden'); }
     function cerrarCarrito() { document.getElementById('modal-carrito').classList.add('hidden'); }
 
-    function enviarPedidoWhatsApp() {
-      if (carrito.length === 0) return alert('Agrega al menos un producto.');
+    function construirTextoPedido() {
       const cliente = document.getElementById('nombre-cliente').value.trim() || 'Cliente Web';
       const selEnvio = document.getElementById('zona-envio');
       const costoEnvio = selEnvio ? Number(selEnvio.value) : 0;
@@ -275,6 +271,19 @@
       let msg = `¡Hola *Cocolupets*! Soy *${cliente}* y quiero pedir:\n\n`, subtotal = 0;
       carrito.forEach(i => { subtotal += i.precio * i.cantidad; msg += `• ${i.cantidad}x ${i.nombre} (${formatoCOP.format(i.precio * i.cantidad)})\n`; });
       msg += `\n*Subtotal:* ${formatoCOP.format(subtotal)}\n*Entrega:* ${nombreEnvio} (${formatoCOP.format(costoEnvio)})\n*Total a pagar:* ${formatoCOP.format(subtotal + costoEnvio)}`;
+      return msg;
+    }
+
+    function copiarResumenPedido() {
+      if (carrito.length === 0) return alert('Agrega al menos un producto.');
+      navigator.clipboard.writeText(construirTextoPedido()).then(() => {
+        mostrarToast('📋 Resumen copiado al portapapeles');
+      }).catch(() => alert('No se pudo copiar automáticamente.'));
+    }
+
+    function enviarPedidoWhatsApp() {
+      if (carrito.length === 0) return alert('Agrega al menos un producto.');
+      const msg = construirTextoPedido();
       window.location.href = 'https://api.' + 'whatsapp.com' + '/send?phone=' + TELEFONO_TIENDA + '&text=' + encodeURIComponent(msg);
     }
   </script>
