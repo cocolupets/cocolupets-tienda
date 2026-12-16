@@ -42,6 +42,15 @@
       <div class="stat"><small>PRODUCTOS</small><h2 id="m-tot" style="margin:5px 0 0;">0</h2></div>
       <div class="stat"><small>STOCK BAJO (&lt;3)</small><h2 id="m-low" style="margin:5px 0 0; color:#dc2626;">0</h2></div>
     </div>
+       <div id="banner-stock-critico" class="box hidden" style="background:#fef2f2; border:1px solid #fecaca; color:#991b1b;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <h4 style="margin:0 0 4px;">⚠️ Alerta de Reposición de Inventario</h4>
+          <p id="texto-stock-critico" style="margin:0; font-size:13px;"></p>
+        </div>
+        <button onclick="document.getElementById('banner-stock-critico').classList.add('hidden')" style="width:auto; background:#dc2626; padding:6px 12px; margin:0; font-size:12px;">Entendido</button>
+      </div>
+    </div>
 
     <div class="grid">
       <div class="box" style="margin:0;">
@@ -157,6 +166,20 @@
       });
       document.getElementById('m-tot').textContent = cache.length;
       document.getElementById('m-low').textContent = low;
+
+            const criticos = cache.filter(p => Number(p.stock) < 3);
+      const banner = document.getElementById('banner-stock-critico');
+      const txtCritico = document.getElementById('texto-stock-critico');
+      if (banner && txtCritico) {
+        if (criticos.length > 0) {
+          txtCritico.innerHTML = 'Tienes <b>' + criticos.length + ' producto(s)</b> por agotarse: ' + criticos.map(p => `<b>${p.nombre}</b> (${p.stock} uds)`).join(', ') + '.';
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      
       document.getElementById('valor-bodega').textContent = 'Capital en bodega: ' + cop.format(capitalBodega);
       renderizarInventarioAdmin();
 
