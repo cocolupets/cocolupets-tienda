@@ -131,7 +131,7 @@
         <button onclick="limpiarFiltrosVentas()" style="width:auto; background:#6b7280; margin:0; padding:9px 12px; font-size:13px;">Limpiar</button>
         <span id="total-filtrado" style="font-weight:bold; color:#059669; font-size:14px; margin-left:auto;">Total: $0</span>
       </div>
-      <table><thead><tr><th>Fecha</th><th>Cliente</th><th>Canal</th><th>Total</th></tr></thead><tbody id="ventas"></tbody></table>
+      <table><thead><tr><th>Fecha</th><th>Cliente</th><th>Canal</th><th>Total</th><th>Acción</th></tr></thead><tbody id="ventas"></tbody></table>
     </div>
   </div>
   <script>
@@ -256,11 +256,11 @@
         return okCanal && (!fechaSel || fechaLocalISO === fechaSel);
       });
       if (filtradas.length === 0) {
-        tv.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#6b7280;">No hay ventas para ese filtro.</td></tr>';
+        tv.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#6b7280;">No hay ventas para ese filtro.</td></tr>';
       } else {
         filtradas.forEach(v => {
           suma += Number(v.total);
-          tv.innerHTML += `<tr><td>${new Date(v.created_at).toLocaleString('es-CO')}</td><td>${v.cliente}</td><td><b>${v.canal}</b></td><td style="color:#059669;font-weight:bold;">${cop.format(v.total)}</td></tr>`;
+          tv.innerHTML += `<tr><td>${new Date(v.created_at).toLocaleString('es-CO')}</td><td>${v.cliente}</td><td><b>${v.canal}</b></td><td style="color:#059669;font-weight:bold;">${cop.format(v.total)}</td><td><button onclick="anularVenta('${v.id}')" style="width:auto;padding:4px 8px;margin:0;background:#dc2626;font-size:12px;" title="Anular venta y devolver stock">↩️ Anular</button></td></tr>`;
         });
       }
       document.getElementById('total-filtrado').textContent = 'Total filtrado: ' + cop.format(suma);
@@ -272,7 +272,22 @@
       filtrarVentas();
     }
 
-    async function registrarVenta() {
+    async function anularVenta(ventaId) {
+      if (!confirm('¿Seguro que deseas ANULAR esta venta? Las unidades vendidas volverán automáticamente al inventario.')) return;
+      const rd = await fetch(`${URL_SB}/rest/v1/detalle_ventas?venta_id=eq.${ventaId}`, { headers: hdr() });
+      const items = await rd.json() || [];
+      for (const item of items) {
+        const prod = cache.find(p => p.id === item.producto_id);
+        if (prod) {
+          await fetch(`${URL_SB}/rest/v1/productos?id=eq.${prod.id}`, { method: 'PATCH', headers: hdr('return=minimal'), body: JSON.stringify({ stock: Number(prod.stock) + Number(item.cantidad) }) });
+        }
+      }
+      await fetch(`${URL_SB}/rest/v1/ventas?id=eq.${ventaId}`, { method: 'DELETE', headers: hdr('return=minimal') });
+      alert('↩️ Venta anulada y unidades devueltas al stock.');
+      cargar();
+    }
+
+        async function registrarVenta() {
       const id = document.getElementById('v-prod').value, cant = Number(document.getElementById('v-cant').value);
       const canal = document.getElementById('v-canal').value, cliente = document.getElementById('v-cli').value.trim() || 'Cliente General';
       const p = cache.find(x => x.id === id);
