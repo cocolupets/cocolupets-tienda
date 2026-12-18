@@ -93,6 +93,9 @@
           <small id="valor-bodega" style="color:#059669; font-weight:bold;">Capital en bodega: $0</small>
         </div>
         <button onclick="exportarInventarioCSV()" style="width:auto; background:#0284c7; padding:7px 12px; margin:0; font-size:13px;">📥 Exportar Inventario (Excel)</button>
+                <button onclick="exportarCatalogoMetaCSV()" style="width:auto; background:#7c3aed; padding:7px 12px; margin:0; font-size:13px;">🛍️ Exportar Catálogo Meta (CSV)</button>
+
+      
       </div>
       <input type="text" id="buscar-inv" oninput="renderizarInventarioAdmin()" placeholder="🔍 Filtrar inventario por nombre o categoría..." style="margin-bottom:8px;" />
       <table><thead><tr><th>Foto</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Acción</th></tr></thead><tbody id="lista"></tbody></table>
@@ -346,6 +349,34 @@
       const filas = [['Producto', 'Categoria', 'Precio_COP', 'Stock_Actual', 'Estado']];
       cache.forEach(p => filas.push([`"${p.nombre}"`, `"${p.categoria}"`, p.precio, p.stock, p.stock < 3 ? 'Stock Bajo' : 'Disponible']));
       descargarCSV(`Inventario_Cocolupets_${new Date().toISOString().split('T')[0]}.csv`, filas);
+    }
+
+        function exportarCatalogoMetaCSV() {
+      if (!cache || cache.length === 0) return alert('No hay productos para exportar.');
+      const urlTienda = 'https://' + 'cocolupets' + '.github.io/cocolupets-tienda/';
+      const filas = [['id', 'title', 'description', 'availability', 'condition', 'price', 'link', 'image_link', 'brand']];
+      cache.forEach(p => {
+        const descLimpia = (p.descripcion || `${p.nombre} - ${p.categoria} disponible en Cocolupets`).replace(/"/g, "'");
+        const disp = Number(p.stock) > 0 ? 'in stock' : 'out of stock';
+        const img = p.imagen_url || 'https://placehold.co';
+        filas.push([
+          p.id,
+          `"${p.nombre.replace(/"/g, "'")}"`,
+          `"${descLimpia}"`,
+          disp,
+          'new',
+          `${p.precio} COP`,
+          urlTienda,
+          img,
+          '"Cocolupets"'
+        ]);
+      });
+      const contenido = filas.map(f => f.join(',')).join('\n');
+      const blob = new Blob(['\uFEFF' + contenido], { type: 'text/csv;charset=utf-8;' });
+      const enlace = document.createElement('a');
+      enlace.href = URL.createObjectURL(blob);
+      enlace.download = `Catalogo_Meta_Cocolupets_${new Date().toISOString().split('T')[0]}.csv`;
+      enlace.click();
     }
 
     function exportarVentasCSV() {
