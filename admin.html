@@ -86,6 +86,17 @@
       </div>
     </div>
 
+
+        <div class="box" style="margin-bottom:14px;">
+      <h3 style="margin:0 0 8px;">📷 Cambiar foto de un producto</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <select id="select-producto-foto" style="flex:1; min-width:200px; padding:8px; border:1px solid #d1d5db; border-radius:6px;"></select>
+        <button type="button" onclick="iniciarCambioFoto()" style="width:auto; background:#0284c7; color:white; border:none; padding:8px 14px; border-radius:6px; cursor:pointer; font-weight:bold;">Elegir nueva foto</button>
+      </div>
+    </div>
+
+
+    
     <div class="box">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <div>
@@ -137,6 +148,11 @@
       <table><thead><tr><th>Fecha</th><th>Cliente</th><th>Canal</th><th>Total</th><th>Acción</th></tr></thead><tbody id="ventas"></tbody></table>
     </div>
   </div>
+
+  <input type="file" id="input-cambiar-foto" accept="image/*" style="display:none;" onchange="procesarCambioFoto(event)">
+
+
+  
   <script>
     const URL_SB = 'https://' + 'txevmftrloqzwgkzazpi' + '.supabase.co';
     const KEY_SB = 'sb_publishable_uL6hQmWcZZOF2zOBfEq1Ew_Fh-KV3TM';
@@ -388,6 +404,108 @@
 
     async function sumar(id, s) { await fetch(URL_SB + '/rest/v1/productos?id=eq.' + id, { method: 'PATCH', headers: hdr('return=minimal'), body: JSON.stringify({ stock: s + 1 }) }); cargar(); }
     async function borrar(id) { if (confirm('¿Eliminar?')) { await fetch(URL_SB + '/rest/v1/productos?id=eq.' + id, { method: 'DELETE', headers: hdr('return=minimal') }); cargar(); } }
+ 
+
+
+
+        let productoFotoId = null;
+
+    function obtenerConfigSupabase() {
+      const textoScripts = Array.from(document.querySelectorAll('script'))
+        .map(s => s.textContent || '')
+        .join('\n');
+
+      const matchId = textoScripts.match(/([a-z0-9]{20})['"\s+]*\.supabase\.co/i);
+      const matchKey = textoScripts.match(/sb_publishable_[A-Za-z0-9_-]+/);
+
+      const url = matchId ? 'https://' + matchId[1] + '.supabase.co' : '';
+      const key = matchKey ? matchKey[0] : '';
+      return { url, key };
+    }
+
+    async function cargarProductosEnSelectorFoto() {
+      const sel = document.getElementById('select-producto-foto');
+      if (!sel) return;
+      sel.innerHTML = '<option value="">Cargando productos...</option>';
+      try {
+        const { url, key } = obtenerConfigSupabase();
+        if (!url || !key) throw new Error('Faltan URL/KEY de Supabase');
+        const res = await fetch(`${url}/rest/v1/productos?select=id,nombre&order=nombre.asc`, {
+          headers: { 'apikey': key, 'Authorization': `Bearer ${key}` }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const lista = await res.json();
+        sel.innerHTML = '';
+        if (!Array.isArray(lista) || lista.length === 0) {
+          sel.innerHTML = '<option value="">Sin productos encontrados</option>';
+          return;
+        }
+        lista.forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = p.nombre;
+          sel.appendChild(opt);
+        });
+      } catch (e) {
+        sel.innerHTML = `<option value="">Error: ${e.message}</option>`;
+      }
+    }
+
+    cargarProductosEnSelectorFoto();
+
+    function iniciarCambioFoto() {
+      const sel = document.getElementById('select-producto-foto');
+      if (!sel || !sel.value) return alert('Primero elige un producto de la lista.');
+      productoFotoId = sel.value;
+      const input = document.getElementById('input-cambiar-foto');
+      input.value = '';
+      input.click();
+    }
+
+    async function procesarCambioFoto(event) {
+      const archivo = event.target.files?.[0];
+      if (!archivo || !productoFotoId) return;
+      const { url, key } = obtenerConfigSupabase();
+      const ext = (archivo.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const nombreArchivo = `${productoFotoId}_${Date.now()}.${ext}`;
+      const authToken = (typeof token !== 'undefined' && token) ? token : key;
+
+      try {
+        const resSubida = await fetch(`${url}/storage/v1/object/productos/${nombreArchivo}`, {
+          method: 'POST',
+          headers: {
+            'apikey': key,
+            'Authorization': `Bearer ${authToken}`,
+            'Content-Type': archivo.type || 'image/jpeg',
+            'x-upsert': 'true'
+          },
+          body: archivo
+        });
+        if (!resSubida.ok) throw new Error('Error subiendo foto: ' + await resSubida.text());
+
+        const nuevaUrl = `${url}/storage/v1/object/public/productos/${nombreArchivo}`;
+        const resPatch = await fetch(`${url}/rest/v1/productos?id=eq.${encodeURIComponent(productoFotoId)}`, {
+          method: 'PATCH',
+          headers: {
+            'apikey': key,
+            'Authorization': `Bearer ${authToken}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify({ imagen_url: nuevaUrl })
+        });
+        if (!resPatch.ok) throw new Error('Error actualizando producto: ' + await resPatch.text());
+
+        alert('Foto actualizada correctamente.');
+        location.reload();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        productoFotoId = null;
+      }
+    }
+
+  
   </script>
 </body>
 </html>
